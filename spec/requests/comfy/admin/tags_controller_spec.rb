@@ -18,6 +18,28 @@ RSpec.describe 'Comfy::Admin::TagsController', type: :request do
     it { expect(response.body).to include '<title>Comfy: Tags</title>' }
   end
 
+  describe 'GET index as JSON' do
+    let(:names) { response.parsed_body.pluck('name') }
+
+    before do
+      %w[writing NSFW Whimsy].each { |name| Tag.create!(name: name) }
+      get comfy_admin_tags_path(format: :json, q: search), headers: admin_headers
+    end
+
+    context 'without a search term' do
+      let(:search) { nil }
+
+      it { expect(names).to eq %w[NSFW Whimsy writing] }
+      it { expect(response.parsed_body.first.keys).to contain_exactly('id', 'name') }
+    end
+
+    context 'with a search term' do
+      let(:search) { 'WRI' }
+
+      it { expect(names).to eq %w[writing] }
+    end
+  end
+
   describe 'POST create' do
     it 'creates a tag' do
       expect { post comfy_admin_tags_path, params: { tag: { name: 'comedy' } }, headers: admin_headers }
@@ -27,6 +49,33 @@ RSpec.describe 'Comfy::Admin::TagsController', type: :request do
     it 're-renders on a blank name' do
       post comfy_admin_tags_path, params: { tag: { name: '' } }, headers: admin_headers
       expect(response).to have_http_status :success
+    end
+  end
+
+  describe 'POST create as JSON' do
+    def create_tag(name)
+      post comfy_admin_tags_path(format: :json), params: { tag: { name: name } }, as: :json, headers: admin_headers
+    end
+
+    it 'creates the tag' do
+      expect { create_tag('comedy') }.to change(Tag, :count).by(1)
+    end
+
+    context 'with a new name' do
+      before { create_tag('comedy') }
+
+      it { expect(response).to have_http_status :created }
+      it { expect(response.parsed_body).to eq('id' => Tag.last.id, 'name' => 'comedy') }
+    end
+
+    context 'with a taken name' do
+      before do
+        Tag.create!(name: 'Comedy')
+        create_tag('comedy')
+      end
+
+      it { expect(response).to have_http_status :unprocessable_content }
+      it { expect(response.parsed_body['errors']).to eq ['Name has already been taken'] }
     end
   end
 

@@ -11,6 +11,7 @@ class Tag < ApplicationRecord
   validates :name, presence: true, uniqueness: { case_sensitive: false }
 
   scope :alphabetical, -> { order(Arel.sql("lower(name)")) }
+  scope :matching, ->(term) { term.blank? ? all : where("name ILIKE ?", "%#{sanitize_sql_like(term.strip)}%") }
   scope :public_names, -> { where(name: PUBLIC_NAMES) }
   scope :nsfw_first, -> { order(Arel.sql("CASE WHEN name = 'NSFW' THEN 0 ELSE 1 END"), :name) }
   scope :nsfw_banished, ->(banish) { banish ? where.not(name: "NSFW") : all }

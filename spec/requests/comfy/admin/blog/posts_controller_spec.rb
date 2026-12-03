@@ -135,6 +135,32 @@ RSpec.describe 'Comfy::Admin::Blog::PostsController', type: :request do
     end
   end
 
+  describe 'GET /admin/sites/:site_id/blog-posts/:id/edit (tags)' do
+    let(:tag_options) { Nokogiri::HTML(response.body).css('.js-tags-select option').map(&:text) }
+
+    context 'with tags' do
+      before do
+        BlogPostTag.without_mirror { blog_post.tags = [Tag.create!(name: 'writing')] }
+        Tag.create!(name: 'advice')
+        get edit_comfy_admin_blog_post_path(site_id: site.id, id: blog_post.id), headers: admin_headers
+      end
+
+      it 'renders only the post’s own tags, leaving the rest to the live search' do
+        expect(tag_options).to eq ['writing']
+      end
+
+      it { expect(response.body).to include %(data-tags-url="#{comfy_admin_tags_path(format: :json)}") }
+    end
+
+    context 'before any tag exists' do
+      before { get edit_comfy_admin_blog_post_path(site_id: site.id, id: blog_post.id), headers: admin_headers }
+
+      it 'still renders the tag picker, so the first tag can be created from it' do
+        expect(response.body).to include 'js-tags-select'
+      end
+    end
+  end
+
   describe 'PATCH /admin/sites/:site_id/blog-posts/:id (tags)' do
     let!(:writing) { Tag.create!(name: 'writing') }
     let!(:advice)  { Tag.create!(name: 'advice') }

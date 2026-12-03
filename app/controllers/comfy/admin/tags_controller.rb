@@ -5,8 +5,14 @@ class Comfy::Admin::TagsController < Comfy::Admin::Cms::BaseController
   before_action :load_tag, only: %i[edit update destroy]
 
   def index
-    @tags = comfy_paginate(Tag.alphabetical.left_joins(:blog_post_tags)
-      .select("tags.*, COUNT(blog_post_tags.id) AS posts_count").group("tags.id"), per_page: 50)
+    respond_to do |format|
+      format.html do
+        @tags = comfy_paginate(Tag.alphabetical.left_joins(:blog_post_tags)
+          .select("tags.*, COUNT(blog_post_tags.id) AS posts_count").group("tags.id"), per_page: 50)
+      end
+      # Searched as you type by the post form's tag picker, so it sees tags added since that page loaded.
+      format.json { render json: Tag.alphabetical.matching(params[:q]).as_json(only: %i[id name]) }
+    end
   end
 
   def new
@@ -14,13 +20,24 @@ class Comfy::Admin::TagsController < Comfy::Admin::Cms::BaseController
   end
 
   def create
-    Tag.create!(tag_params)
-    flash[:success] = "Tag created."
-    redirect_to action: :index
-  rescue ActiveRecord::RecordInvalid => e
-    flash.now[:danger] = e.record.errors.full_messages.to_sentence
-    @tag = e.record
-    render action: :new
+    @tag = Tag.new(tag_params)
+    if @tag.save
+      respond_to do |format|
+        format.html do
+          flash[:success] = "Tag created."
+          redirect_to action: :index
+        end
+        format.json { render json: @tag.as_json(only: %i[id name]), status: :created }
+      end
+    else
+      respond_to do |format|
+        format.html do
+          flash.now[:danger] = @tag.errors.full_messages.to_sentence
+          render action: :new
+        end
+        format.json { render json: { errors: @tag.errors.full_messages }, status: :unprocessable_content }
+      end
+    end
   end
 
   def edit

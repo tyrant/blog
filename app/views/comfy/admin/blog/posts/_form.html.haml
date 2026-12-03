@@ -15,13 +15,16 @@
 
 = form.select :substack_audience, Comfy::Blog::Post::SUBSTACK_AUDIENCES.invert.to_a, { bootstrap: { help: "Who the mirrored Substack post is for. Applied on the next sync. A post with a paywall marker (<hr class=\"paywall\">) syncs as Paid even when Free is selected." } }, { class: "form-control", style: "max-width: 20rem;" }
 
-- if (all_tags = Tag.alphabetical).present?
-  .form-group.row.tags-widget
-    %label.col-sm-2.col-form-label.pt-0 Tags
-    .col-sm-10
-      = hidden_field_tag "post[tag_ids][]", ""
-      = select_tag "post[tag_ids][]", options_for_select(all_tags.map { |tag| [tag.name, tag.id] }, @post.tag_ids), multiple: true, class: "form-control js-tags-select"
-      %small.form-text.text-muted Tags linked to Substack are assigned/unassigned on the post's Substack copy when you save.
+.form-group.row.tags-widget
+  %label.col-sm-2.col-form-label.pt-0 Tags
+  .col-sm-10
+    = hidden_field_tag "post[tag_ids][]", ""
+    -# Only the post's own tags are options; the rest are searched live from Tag#index as you type.
+    = select_tag "post[tag_ids][]", options_from_collection_for_select(@post.tags.alphabetical, :id, :name, @post.tag_ids),
+      multiple: true, class: "form-control js-tags-select",
+      data: { tags_url: comfy_admin_tags_path(format: :json) }
+    %small.form-text.text-danger.js-tags-error
+    %small.form-text.text-muted Tags linked to Substack are assigned/unassigned on the post's Substack copy when you save.
 
 = form.text_field :published_at, value: @post.published_at&.strftime('%Y-%m-%d %H:%M:%S'), data: {'cms-datetime' => true}
 

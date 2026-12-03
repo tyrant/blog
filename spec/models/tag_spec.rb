@@ -36,6 +36,13 @@ RSpec.describe Tag do
       it { expect(described_class.public_names.nsfw_first.to_a[1..]).to contain_exactly(sa, whimsy) }
     end
 
+    describe '.matching' do
+      it { expect(described_class.matching('ADV')).to contain_exactly(sa, other) }
+      it { expect(described_class.matching(' whim ')).to contain_exactly(whimsy) }
+      it { expect(described_class.matching('%')).to be_empty }
+      it { expect(described_class.matching(nil).count).to eq 4 }
+    end
+
     describe '.nsfw_banished' do
       it { expect(described_class.public_names.nsfw_banished(true)).to_not include(nsfw) }
       it { expect(described_class.public_names.nsfw_banished(true)).to include(whimsy, sa) }
