@@ -59,7 +59,7 @@ module Substack
       # helpers — see hydrate_quotation below).
       def random_quotation
         cutoff = @now - BlizzardScheduleConfig.instance.cooldown_hours.to_i.hours
-        SubstackQuotation.all.reject { |quotation| quotation_on_cooldown?(quotation, cutoff) }.sample(random: @random)
+        SubstackQuotation.shareable.reject { |quotation| quotation_on_cooldown?(quotation, cutoff) }.sample(random: @random)
       end
 
       def quotation_on_cooldown?(quotation, cutoff)

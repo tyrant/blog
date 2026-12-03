@@ -40,6 +40,10 @@
         - else
           %p.form-control-plaintext.mb-0.text-muted — filled from Substack on save —
       .form-group.form-check
+        = hidden_field_tag :share, "0", id: nil
+        = check_box_tag :share, "1", @quotation.share, class: "form-check-input"
+        %label.form-check-label{ for: "share" } Share — eligible for the random quotations on Posts and for Quotation Notes; unticked, it still shows on the Reviews pages
+      .form-group.form-check
         = check_box_tag :previewable, "1", @quotation.previewable, class: "form-check-input"
         %label.form-check-label{ for: "previewable" } Previewable — reads fine on its own; eligible for the widget above every Substack post
     = submit_tag(editing ? "Update quotation" : "Save quotation", class: "btn btn-primary")
@@ -163,6 +167,8 @@
               = image_tag q.post_image_url, class: "mr-2 rounded", style: "height: 3rem; width: 3rem; object-fit: cover; object-position: center; flex-shrink: 0;"
             .flex-grow-1
               %blockquote.mb-1{ style: "font-style: italic;" }= "“#{q.quotation}”"
+              - unless q.share?
+                %span.badge.badge-secondary.mr-2{ title: "Left out of the random quotations on Posts and of Quotation Notes" } Not shared
               - if q.previewable?
                 %span.badge.badge-info.mr-2{ title: "Eligible for the widget above every Substack post" } Previewable
               %span.text-muted.small

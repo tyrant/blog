@@ -305,6 +305,24 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
       it { expect(response.parsed_body['body_json']['type']).to eq 'doc' }
     end
 
+    describe 'a random quotation when the only one is unshared' do
+      before do
+        quotation.update!(share: false)
+        get comfy_admin_substack_blizzard_quotation_preview_path(format: :json), headers: api_headers
+      end
+
+      it { expect(response.parsed_body).to eq({}) }
+    end
+
+    describe 'an unshared quotation asked for by id' do
+      before do
+        quotation.update!(share: false)
+        get comfy_admin_substack_blizzard_quotation_preview_path(id: quotation.id, format: :json), headers: api_headers
+      end
+
+      it { expect(response.parsed_body['text']).to eq 'a memorable blurb' }
+    end
+
     describe 'a specific quotation by id' do
       let!(:other) { SubstackQuotation.create!(quotation: 'a different blurb', comment_url: 'https://x/comment/2') }
       before { get comfy_admin_substack_blizzard_quotation_preview_path(id: other.id, format: :json), headers: api_headers }

@@ -149,6 +149,18 @@ RSpec.describe SubstackQuotation do
     end
   end
 
+  describe '#share' do
+    it { expect(described_class.new).to be_share }
+  end
+
+  describe '.shareable' do
+    it 'returns only quotations still marked to share' do
+      shared = described_class.create!(quotation: 'a', comment_url: 'https://x/comment/a')
+      described_class.create!(quotation: 'b', comment_url: 'https://x/comment/b', share: false)
+      expect(described_class.shareable.to_a).to eq [shared]
+    end
+  end
+
   describe '.sample_excluding' do
     def quote(text, post_url, author: create(:substack_user))
       described_class.create!(quotation: text, comment_url: "https://x/comment/#{text.parameterize}",
@@ -190,6 +202,17 @@ RSpec.describe SubstackQuotation do
       described_class.create!(quotation: 'previewable', comment_url: 'https://x/comment/previewable', previewable: true)
       texts = described_class.sample_excluding(nil, 10, scope: described_class.previewable).map(&:quotation)
       expect(texts).to eq ['previewable']
+    end
+
+    it 'leaves out unshared quotations' do
+      quote('shared', 'https://x/p/1')
+      quote('kept back', 'https://x/p/2').update!(share: false)
+      expect(described_class.sample_excluding(nil, 10).map(&:quotation)).to eq ['shared']
+    end
+
+    it 'leaves out unshared quotations from a given scope too' do
+      described_class.create!(quotation: 'kept back', comment_url: 'https://x/comment/k', previewable: true, share: false)
+      expect(described_class.sample_excluding(nil, 10, scope: described_class.previewable)).to be_empty
     end
   end
 

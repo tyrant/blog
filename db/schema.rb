@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_18_000003) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_04_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -441,6 +441,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_18_000003) do
     t.boolean "previewable", default: false, null: false
     t.jsonb "notes", default: [], null: false
     t.bigint "substack_user_id"
+    t.boolean "share", default: true, null: false
     t.index ["substack_user_id"], name: "index_substack_quotations_on_substack_user_id"
   end
 

@@ -41,6 +41,8 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
     comment_changed = quotation.comment_url != params[:comment_url]
     quotation.assign_attributes(quotation: params[:quotation], comment_url: params[:comment_url])
     quotation.previewable = params[:previewable].present?
+    # The form sends "0" when unticked, so an absent field (a form from before it existed) changes nothing.
+    quotation.share = params[:share] == "1" if params.key?(:share)
     if comment_changed
       # A new comment re-resolves post and author from the comment itself.
       quotation.populate_from_substack!

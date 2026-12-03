@@ -45,6 +45,16 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
       expect(response.body).to include 'Previewable'
     end
 
+    it 'badges an unshared quotation' do
+      SubstackQuotation.create!(quotation: 'kept back', comment_url: 'https://x/comment/2', share: false)
+      get comfy_admin_quotations_path, headers: admin_headers
+      expect(response.body).to include 'Not shared'
+    end
+
+    it 'does not badge a shared quotation' do
+      expect(Nokogiri::HTML(response.body).at_css('#quotation-sortable li').text).to_not include 'Not shared'
+    end
+
     it 'does not badge a non-previewable quotation' do
       doc = Nokogiri::HTML(response.body)
       item = doc.at_css('#quotation-sortable li')
@@ -138,6 +148,7 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
     it { expect(response.body).to include 'Update quotation' }
     it { expect(response.body).to include 'name="post_url"' }
     it { expect(response.body).to include 'name="previewable"' }
+    it { expect(Nokogiri::HTML(response.body).at_css('input#share[type=checkbox]')['checked']).to be_present }
     it { expect(response.body).to_not include 'name="post_title"' }
     it { expect(response.body).to_not include 'name="post_image_url"' }
 
@@ -192,6 +203,22 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
         quotation.update!(previewable: true)
         patch comfy_admin_quotation_path(quotation), params: { comment_url: 'https://x/comment/1', quotation: 'old' }, headers: admin_headers
         expect(quotation.reload.previewable).to be false
+      end
+
+      it 'unshares the quotation when the Share checkbox is unticked' do
+        patch comfy_admin_quotation_path(quotation), params: { comment_url: 'https://x/comment/1', quotation: 'old', share: '0' }, headers: admin_headers
+        expect(quotation.reload.share).to be false
+      end
+
+      it 'shares the quotation when the Share checkbox is ticked' do
+        quotation.update!(share: false)
+        patch comfy_admin_quotation_path(quotation), params: { comment_url: 'https://x/comment/1', quotation: 'old', share: '1' }, headers: admin_headers
+        expect(quotation.reload.share).to be true
+      end
+
+      it 'leaves Share alone when the form has no Share field' do
+        patch comfy_admin_quotation_path(quotation), params: { comment_url: 'https://x/comment/1', quotation: 'old' }, headers: admin_headers
+        expect(quotation.reload.share).to be true
       end
     end
 

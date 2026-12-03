@@ -18,6 +18,9 @@ class SubstackQuotation < ApplicationRecord
   # parent Post's context — eligible for the text-only widget PostSyncer slots
   # above every Substack post. Off by default: most blurbs need that context.
   scope :previewable, -> { where(previewable: true) }
+  # Unticking "Share" (admin) keeps a quotation on the Reviews pages but out of every random pick:
+  # the quotations on Posts and the Blizzard's Quotation Notes.
+  scope :shareable, -> { where(share: true) }
 
   # Every word must match at least one column, or be the quotation's position number.
   SEARCH_COLUMNS = %w[substack_quotations.quotation substack_quotations.post_title
@@ -71,10 +74,11 @@ class SubstackQuotation < ApplicationRecord
     Digest::SHA256.hexdigest(JSON.generate([page_count, group.map { |q| [q.id, q.updated_at&.utc&.iso8601(6)] }]))
   end
 
-  # Up to `count` random quotations from `scope` (default featurable), distinct
-  # by quote text, and excluding any left on the given Substack post (no point
-  # pointing a reader at the post they're already on).
+  # Up to `count` random shareable quotations from `scope` (default featurable),
+  # distinct by quote text, and excluding any left on the given Substack post (no
+  # point pointing a reader at the post they're already on).
   def self.sample_excluding(post_url, count, scope: featurable)
+    scope = scope.shareable
     scope = scope.where.not(post_url: post_url) if post_url.present?
     scope.includes(:substack_user).order(Arel.sql("RANDOM()")).limit(count * 5).to_a
       .uniq { |quotation| quotation.quotation.to_s.strip.downcase }

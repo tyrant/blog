@@ -113,6 +113,13 @@ RSpec.describe Substack::Blizzard::WeightedPicker do
       it { expect(pick['uid']).to eq 'e0' }
     end
 
+    describe 'an unshared quotation falls back to a text group' do
+      before { quotation.update!(share: false) }
+      subject(:pick) { described_class.execute(random: double(rand: 0)) }
+
+      it { expect(pick['uid']).to eq 'e0' }
+    end
+
     describe 'a quotation reposted within cooldown falls back to a text group' do
       before { quotation.update!(notes: [{ 'url' => 'u', 'timestamp' => 1.hour.ago.iso8601 }]) }
       subject(:pick) { described_class.execute(random: double(rand: 0)) }
