@@ -19,18 +19,23 @@ class SubstackQuotation < ApplicationRecord
   # above every Substack post. Off by default: most blurbs need that context.
   scope :previewable, -> { where(previewable: true) }
 
-  # Every word must match at least one column.
+  # Every word must match at least one column, or be the quotation's position number.
   SEARCH_COLUMNS = %w[substack_quotations.quotation substack_quotations.post_title
                       substack_users.name substack_users.handle].freeze
+
+  # The 1-based place in the full order the admin list numbers, not the raw (gappy, 0-based) position column.
+  PLACES_JOIN = "INNER JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY position, id) AS place " \
+                "FROM substack_quotations) places ON places.id = substack_quotations.id"
 
   def self.search(term)
     words = term.to_s.split
     return all if words.empty?
 
-    any_column = SEARCH_COLUMNS.map { |column| "#{column} ILIKE ?" }.join(" OR ")
-    words.inject(left_joins(:substack_user)) do |scope, word|
+    # Compared as text so a huge number can't overflow the bigint.
+    any_column = SEARCH_COLUMNS.map { |column| "#{column} ILIKE ?" }.push("places.place::text = ?").join(" OR ")
+    words.inject(left_joins(:substack_user).joins(PLACES_JOIN)) do |scope, word|
       pattern = "%#{sanitize_sql_like(word)}%"
-      scope.where("(#{any_column})", *Array.new(SEARCH_COLUMNS.size, pattern))
+      scope.where("(#{any_column})", *Array.new(SEARCH_COLUMNS.size, pattern), word)
     end
   end
 

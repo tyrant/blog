@@ -106,6 +106,23 @@ RSpec.describe SubstackQuotation do
       expect(described_class.search('advice eva').to_a).to eq [by_title]
     end
 
+    it 'matches the position number' do
+      expect(described_class.search('2').to_a).to eq [by_title]
+    end
+
+    it 'numbers positions by the full order, not the raw position column' do
+      by_text.destroy!
+      expect(described_class.search('1').to_a).to eq [by_title]
+    end
+
+    it 'requires a position number alongside other words to match the same quotation' do
+      expect(described_class.search('3 shite').to_a).to eq []
+    end
+
+    it 'treats a number too big for an integer as plain text' do
+      expect(described_class.search('99999999999999999999').to_a).to eq []
+    end
+
     it 'treats LIKE wildcards literally' do
       expect(described_class.search('%').to_a).to eq []
     end

@@ -683,6 +683,13 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
       it { expect(Nokogiri::HTML(response.body).at_css('input[name="q"]')['value']).to eq 'needle' }
     end
 
+    context 'with a position number' do
+      before { get comfy_admin_quotations_path(q: '26'), headers: admin_headers }
+
+      it { expect(items.size).to eq 1 }
+      it { expect(items.first.at_css('.order-number').text).to eq '26' }
+    end
+
     it 'says when nothing matches' do
       get comfy_admin_quotations_path(q: 'zebra'), headers: admin_headers
       expect(response.body).to include 'No quotations match.'

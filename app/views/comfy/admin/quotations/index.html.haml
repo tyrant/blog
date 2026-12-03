@@ -91,7 +91,7 @@
 %section.mb-4
   %h5 Search quotations
   = form_with url: comfy_admin_quotations_path, method: :get, class: "form-inline" do
-    = search_field_tag :q, @search, placeholder: "quotation, post title or author", class: "form-control mr-2", style: "width: 22rem;"
+    = search_field_tag :q, @search, placeholder: "quotation, post title, author or position", class: "form-control mr-2", style: "width: 22rem;"
     = submit_tag "Search", name: nil, class: "btn btn-outline-secondary"
     - if @search.present?
       = link_to "Clear", comfy_admin_quotations_path, class: "btn btn-link"
