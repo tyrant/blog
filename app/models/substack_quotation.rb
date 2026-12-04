@@ -42,6 +42,24 @@ class SubstackQuotation < ApplicationRecord
     end
   end
 
+  # The admin list's orderings, param => label. Position is the manual order, and the default.
+  SORTS = { "position" => "Position", "created_at" => "Created", "updated_at" => "Updated",
+            "author" => "Author", "reposts" => "Reposts" }.freeze
+
+  # Ties fall back to the manual order so paging stays stable; quotations without an author name sort last.
+  def self.sorted_by(sort, direction)
+    dir = direction.to_s == "desc" ? "DESC" : "ASC"
+    sorted = case sort.to_s
+             when "created_at" then order(created_at: dir)
+             when "updated_at" then order(updated_at: dir)
+             when "author"
+               left_joins(:substack_user).order(Arel.sql("lower(NULLIF(substack_users.name, '')) #{dir} NULLS LAST"))
+             when "reposts" then order(Arel.sql("jsonb_array_length(substack_quotations.notes) #{dir}"))
+             else order(position: dir, id: dir)
+             end
+    sorted.by_position
+  end
+
   # Persist a manual Reviews-page order from the admin drag-to-reorder list —
   # `ordered_ids` is the quotation ids in their new top-to-bottom order.
   def self.reorder!(ordered_ids)

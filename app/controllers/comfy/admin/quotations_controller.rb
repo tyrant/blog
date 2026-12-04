@@ -9,7 +9,7 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
     @quotation = SubstackQuotation.new
     load_quotations
     # A delete can empty the last page; land on the new last page instead.
-    redirect_to comfy_admin_quotations_path(page: @quotations.total_pages, q: @search.presence) if @quotations.out_of_range? && @quotations.total_pages.positive?
+    redirect_to comfy_admin_quotations_path(page: @quotations.total_pages, **list_params) if @quotations.out_of_range? && @quotations.total_pages.positive?
   end
 
   def edit
@@ -121,11 +121,22 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
   def load_quotations
     @page_size  = SubstackSyncConfig.instance.reviews_page_size
     @search     = params[:q].to_s.strip
-    @quotations = comfy_paginate(SubstackQuotation.search(@search).includes(:substack_user).by_position, per_page: PER_PAGE)
-    # Search results show each quotation's place in the full order.
-    @order_numbers = SubstackQuotation.by_position.pluck(:id).each_with_index.to_h { |id, index| [id, index + 1] } if @search.present?
+    @sort       = SubstackQuotation::SORTS.key?(params[:sort]) ? params[:sort] : "position"
+    @direction  = params[:dir] == "desc" ? "desc" : "asc"
+    # Dragging only makes sense over the whole list in its manual order.
+    @reorderable = @search.empty? && @sort == "position" && @direction == "asc"
+    @quotations = comfy_paginate(SubstackQuotation.search(@search).includes(:substack_user).sorted_by(@sort, @direction),
+                                 per_page: PER_PAGE)
+    # Searched or reordered results show each quotation's place in the full manual order.
+    @order_numbers = SubstackQuotation.by_position.pluck(:id).each_with_index.to_h { |id, index| [id, index + 1] } unless @reorderable
     load_reviews_pages
   end
+
+  # The search and order an edit, delete or redirect returns the list to.
+  def list_params
+    { q: params[:q].presence, sort: params[:sort].presence, dir: params[:dir].presence }.compact
+  end
+  helper_method :list_params
 
   def list_page_for(quotation)
     quotation.order_index.to_i / PER_PAGE + 1
@@ -143,7 +154,7 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
   end
 
   def redirect_to_list_page
-    redirect_to comfy_admin_quotations_path(page: params[:page].presence, q: params[:q].presence)
+    redirect_to comfy_admin_quotations_path(page: params[:page].presence, **list_params)
   end
 
   # One row per Reviews page for the per-page Sync buttons: its draft (absent

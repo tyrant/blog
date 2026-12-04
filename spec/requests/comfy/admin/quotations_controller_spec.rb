@@ -739,6 +739,61 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
     end
   end
 
+  describe 'ordering' do
+    let!(:first) do
+      SubstackQuotation.create!(quotation: 'first', comment_url: 'https://x/comment/1', created_at: 2.days.ago,
+                                substack_user: create(:substack_user, name: 'Eva'), notes: [{ 'url' => 'a' }])
+    end
+    let!(:second) do
+      SubstackQuotation.create!(quotation: 'second', comment_url: 'https://x/comment/2', created_at: 3.days.ago,
+                                substack_user: create(:substack_user, name: 'bob'), notes: [{ 'url' => 'b' }, { 'url' => 'c' }])
+    end
+    let!(:third) { SubstackQuotation.create!(quotation: 'third', comment_url: 'https://x/comment/3', created_at: 1.day.ago) }
+
+    let(:doc) { Nokogiri::HTML(response.body) }
+    let(:texts) { doc.css('#quotation-sortable > li').map { |item| SubstackQuotation.find(item['data-id']).quotation } }
+
+    context 'by reposts, descending' do
+      before { get comfy_admin_quotations_path(sort: 'reposts', dir: 'desc'), headers: admin_headers }
+
+      it { expect(texts).to eq %w[second first third] }
+
+      it 'numbers each quotation by its place in the manual order' do
+        expect(doc.css('#quotation-sortable .order-number').map(&:text)).to eq %w[2 1 3]
+      end
+
+      it { expect(doc.at_css('#quotation-sortable')['data-reorder-url']).to be_nil }
+      it { expect(doc.at_css('select#sort option[selected]')['value']).to eq 'reposts' }
+      it { expect(doc.at_css('select#dir option[selected]')['value']).to eq 'desc' }
+      it { expect(doc.at_css('a.btn-link[href="/admin/quotations"]').text).to eq 'Clear' }
+      it { expect(Rack::Utils.parse_query(URI(doc.at_css('a[title="Edit"]')['href']).query)).to include('sort' => 'reposts', 'dir' => 'desc') }
+    end
+
+    context 'combined with a search' do
+      before { get comfy_admin_quotations_path(q: 'i', sort: 'created_at', dir: 'desc'), headers: admin_headers }
+
+      it { expect(texts).to eq %w[third first] }
+    end
+
+    context 'with an unknown order' do
+      before { get comfy_admin_quotations_path(sort: 'bogus', dir: 'sideways'), headers: admin_headers }
+
+      it { expect(texts).to eq %w[first second third] }
+      it { expect(doc.at_css('#quotation-sortable')['data-reorder-url']).to be_present }
+    end
+
+    it 'returns to the order after a delete' do
+      delete comfy_admin_quotation_path(third, page: 1, sort: 'author', dir: 'asc'), headers: admin_headers
+      expect(response).to redirect_to comfy_admin_quotations_path(page: 1, sort: 'author', dir: 'asc')
+    end
+
+    it 'returns to the order after an update' do
+      patch comfy_admin_quotation_path(third), params: { comment_url: third.comment_url, quotation: 'third', page: 1,
+                                                         sort: 'author', dir: 'asc' }, headers: admin_headers
+      expect(response).to redirect_to comfy_admin_quotations_path(page: 1, sort: 'author', dir: 'asc')
+    end
+  end
+
   describe 'without authentication' do
     before { get comfy_admin_quotations_path }
 

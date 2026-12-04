@@ -7,7 +7,8 @@
   %p.text-muted.small Paste a Substack comment URL and a blurb from it — the post and commenter are looked up automatically.
   = form_with url: (editing ? comfy_admin_quotation_path(@quotation) : comfy_admin_quotations_path), method: (editing ? :patch : :post) do
     = hidden_field_tag :page, @quotations.current_page
-    = hidden_field_tag :q, @search if @search.present?
+    - list_params.each do |name, value|
+      = hidden_field_tag name, value, id: nil
     .form-group
       = text_field_tag :comment_url, @quotation.comment_url, class: "form-control", placeholder: "https://…/comment/…, a note URL, or a Substack page URL"
     .form-group
@@ -48,7 +49,7 @@
         %label.form-check-label{ for: "previewable" } Previewable — reads fine on its own; eligible for the widget above every Substack post
     = submit_tag(editing ? "Update quotation" : "Save quotation", class: "btn btn-primary")
     - if editing
-      = link_to "Cancel", comfy_admin_quotations_path(page: @quotations.current_page, q: @search.presence), class: "btn btn-link"
+      = link_to "Cancel", comfy_admin_quotations_path(page: @quotations.current_page, **list_params), class: "btn btn-link"
 
 %section.mb-4
   %h5 Reviews pages
@@ -96,21 +97,24 @@
   %h5 Search quotations
   = form_with url: comfy_admin_quotations_path, method: :get, class: "form-inline" do
     = search_field_tag :q, @search, placeholder: "quotation, post title, author or position", class: "form-control mr-2", style: "width: 22rem;"
+    %label.small.text-muted.mr-2{ for: "sort" } ordered by
+    = select_tag :sort, options_for_select(SubstackQuotation::SORTS.invert, @sort), class: "form-control mr-2"
+    = select_tag :dir, options_for_select([%w[ascending asc], %w[descending desc]], @direction), class: "form-control mr-2", "aria-label": "Direction"
     = submit_tag "Search", name: nil, class: "btn btn-outline-secondary"
-    - if @search.present?
+    - unless @reorderable
       = link_to "Clear", comfy_admin_quotations_path, class: "btn btn-link"
 
-- searching = @search.present?
+- filtered = !@reorderable
 %section
-  - if searching
+  - if @search.present?
     %h5= "#{pluralize(@quotations.total_count, 'quotation')} matching “#{@search}”"
   - else
     %h5= "#{pluralize(@quotations.total_count, 'quotation')} collected"
   - if @quotations.empty?
-    %p.text-muted= searching ? "No quotations match." : "No quotations yet."
-  - elsif searching
+    %p.text-muted= @search.present? ? "No quotations match." : "No quotations yet."
+  - elsif filtered
     %p.text-muted.small
-      Numbers are each quotation's place in the full order. Clear the search to drag and reorder.
+      Numbers are each quotation's place in the manual order. Clear the search and ordering to drag and reorder.
   - else
     %p.text-muted.small
       Drag the handle to reorder — this is the order the Reviews pages use. Dividers mark
@@ -149,17 +153,17 @@
       .quotation-drop-zone.drop-hover { background-color: #e7f1ff; }
     - offset = (@quotations.current_page - 1) * @quotations.limit_value
     = comfy_paginate @quotations
-    - unless searching || @quotations.first_page?
+    - unless filtered || @quotations.first_page?
       %div.quotation-drop-zone{ data: { drop_to: offset - 1 } }
         %span ↑ Previous page — drop here to make it page #{@quotations.current_page - 1}'s last
-    %ul.list-unstyled#quotation-sortable{ data: { reorder_url: (comfy_reorder_admin_quotations_path unless searching), offset: offset,
+    %ul.list-unstyled#quotation-sortable{ data: { reorder_url: (comfy_reorder_admin_quotations_path unless filtered), offset: offset,
                                                   total: @quotations.total_count, reviews_page_size: @page_size } }
       - @quotations.each_with_index do |q, i|
-        - number = searching ? @order_numbers[q.id] : offset + i + 1
-        - reviews_break = "Reviews page #{number / @page_size + 1}" if !searching && (number % @page_size).zero? && number < @quotations.total_count
+        - number = filtered ? @order_numbers[q.id] : offset + i + 1
+        - reviews_break = "Reviews page #{number / @page_size + 1}" if !filtered && (number % @page_size).zero? && number < @quotations.total_count
         %li.mb-3{ data: { id: q.id, reviews_break: reviews_break } }
           .d-flex.align-items-start
-            - unless searching
+            - unless filtered
               %span.dragger.text-muted.mr-2{ style: "cursor: move; padding-top: 0.2rem;", title: "Drag to reorder" }
                 %i.fas.fa-grip-vertical
             %span.order-number.badge.badge-light.mr-2{ style: "padding-top: 0.35rem;" }= number
@@ -191,11 +195,11 @@
                 entry: { "text" => q.quotation, "body_json" => Substack::Blizzard::QuotationNote.build(q) },
                 categorization_id: nil, uid: nil, quotation_id: q.id, days: nil, page: nil, q: nil, regenerate_url: nil
             .text-nowrap.ml-2
-              = link_to comfy_edit_admin_quotation_path(q, page: @quotations.current_page, q: @search.presence), class: "text-secondary mr-2", title: "Edit" do
+              = link_to comfy_edit_admin_quotation_path(q, page: @quotations.current_page, **list_params), class: "text-secondary mr-2", title: "Edit" do
                 %i.fas.fa-pencil-alt
-              = link_to comfy_admin_quotation_path(q, page: @quotations.current_page, q: @search.presence), method: :delete, data: { confirm: "Delete this quotation?" }, class: "text-danger", title: "Delete" do
+              = link_to comfy_admin_quotation_path(q, page: @quotations.current_page, **list_params), method: :delete, data: { confirm: "Delete this quotation?" }, class: "text-danger", title: "Delete" do
                 %i.fas.fa-times
-    - unless searching || @quotations.last_page?
+    - unless filtered || @quotations.last_page?
       %div.quotation-drop-zone{ data: { drop_to: offset + @quotations.limit_value } }
         %span ↓ Next page — drop here to make it page #{@quotations.current_page + 1}'s first
     = comfy_paginate @quotations

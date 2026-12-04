@@ -132,6 +132,51 @@ RSpec.describe SubstackQuotation do
     end
   end
 
+  describe '.sorted_by' do
+    let!(:eva_one) do
+      described_class.create!(quotation: 'a', comment_url: 'https://x/comment/a', created_at: 2.days.ago, updated_at: 1.day.ago,
+                              substack_user: create(:substack_user, name: 'Eva'), notes: [{ 'url' => '1' }])
+    end
+    let!(:bob_two) do
+      described_class.create!(quotation: 'b', comment_url: 'https://x/comment/b', created_at: 3.days.ago, updated_at: 3.days.ago,
+                              substack_user: create(:substack_user, name: 'bob'), notes: [{ 'url' => '2' }, { 'url' => '3' }])
+    end
+    let!(:nobody) do
+      described_class.create!(quotation: 'c', comment_url: 'https://x/comment/c', created_at: 1.day.ago, updated_at: 2.days.ago)
+    end
+
+    def sorted(sort, dir) = described_class.sorted_by(sort, dir).to_a
+
+    it { expect(sorted('position', 'asc')).to eq [eva_one, bob_two, nobody] }
+    it { expect(sorted('position', 'desc')).to eq [nobody, bob_two, eva_one] }
+    it { expect(sorted('created_at', 'asc')).to eq [bob_two, eva_one, nobody] }
+    it { expect(sorted('created_at', 'desc')).to eq [nobody, eva_one, bob_two] }
+    it { expect(sorted('updated_at', 'asc')).to eq [bob_two, nobody, eva_one] }
+    it { expect(sorted('updated_at', 'desc')).to eq [eva_one, nobody, bob_two] }
+    it { expect(sorted('reposts', 'desc')).to eq [bob_two, eva_one, nobody] }
+
+    it 'sorts authors case-insensitively' do
+      expect(sorted('author', 'asc')).to eq [bob_two, eva_one, nobody]
+    end
+
+    it 'sorts quotations without an author last either way' do
+      expect(sorted('author', 'desc')).to eq [eva_one, bob_two, nobody]
+    end
+
+    it 'breaks ties by the manual order' do
+      nobody.update!(notes: [{ 'url' => '4' }])
+      expect(sorted('reposts', 'asc')).to eq [eva_one, nobody, bob_two]
+    end
+
+    it 'falls back to the manual order for an unknown sort' do
+      expect(sorted('bogus', 'sideways')).to eq [eva_one, bob_two, nobody]
+    end
+
+    it 'combines with a search on the author' do
+      expect(described_class.search('eva').sorted_by('author', 'asc').to_a).to eq [eva_one]
+    end
+  end
+
   describe '#order_index' do
     let!(:records) { Array.new(3) { |i| described_class.create!(quotation: "q#{i}", comment_url: "https://x/comment/#{i}") } }
 
