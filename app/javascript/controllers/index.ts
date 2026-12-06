@@ -9,6 +9,9 @@ window.Stimulus = application;
 import DarkModeController from './dark_mode_controller';
 application.register('dark-mode', DarkModeController);
 
+import ReadingSettingsController from './reading_settings_controller';
+application.register('reading-settings', ReadingSettingsController);
+
 import ConsentIsSexyYoController from '../../components/consent_is_sexy_yo_controller';
 application.register('consent-is-sexy-yo', ConsentIsSexyYoController);
 

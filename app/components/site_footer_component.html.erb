@@ -1,0 +1,35 @@
+<footer class="rd-footer">
+  <div class="rd-wrap rd-footer__grid">
+    <div>
+      <%= link_to root_path, class: "rd-logo" do %>
+        <%= image_tag "kissy-transparent.png", alt: "" %>
+        <span>Mikey Clarke</span>
+      <% end %>
+      <p>Comedy novels and today’s TERRIBLE advice, from Wellington, New Zealand.</p>
+    </div>
+    <nav aria-labelledby="footer-read">
+      <h2 id="footer-read">Read</h2>
+      <ul>
+        <li><%= link_to "Books", apocalypse_path %></li>
+        <li><%= link_to "Blog", comfy_blog_posts_path %></li>
+        <li><%= link_to "Part 1, free", landing_index_path %></li>
+      </ul>
+    </nav>
+    <nav aria-labelledby="footer-site">
+      <h2 id="footer-site">Site</h2>
+      <ul>
+        <li><%= link_to "Contact", contact_path %></li>
+        <li><button type="button" class="rd-linkish" data-reading-settings-target="opener" data-action="reading-settings#toggle">Reading settings</button></li>
+        <li><%= link_to "Privacy", privacy_path %></li>
+      </ul>
+    </nav>
+    <nav aria-labelledby="footer-elsewhere">
+      <h2 id="footer-elsewhere">Also on</h2>
+      <ul>
+        <% elsewhere.each do |label, url| %>
+          <li><%= link_to label, url, target: "_blank", rel: "noopener" %></li>
+        <% end %>
+      </ul>
+    </nav>
+  </div>
+</footer>

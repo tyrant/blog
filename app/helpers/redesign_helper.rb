@@ -1,0 +1,28 @@
+# frozen_string_literal: true
+
+# Menu data for the redesign's shared frame: menu bar, Join menu and footer.
+module RedesignHelper
+  SiteLink = Struct.new(:label, :path, :current, keyword_init: true)
+  JoinItem = Struct.new(:label, :note, :url, :external, keyword_init: true)
+
+  def redesign_nav_links
+    [["Books", apocalypse_path], ["Blog", comfy_blog_posts_path], ["Contact", contact_path]].map do |label, path|
+      SiteLink.new(label:, path:, current: request.path.start_with?(path))
+    end
+  end
+
+  def join_menu_items
+    [
+      JoinItem.new(label: "New posts by email", note: "Free, on Substack", url: SiteLinks.substack_subscribe, external: true),
+      JoinItem.new(label: "Part 1 of the novel", note: "Free ebook by email", url: landing_index_path, external: false),
+      JoinItem.new(label: "Paid subscription", note: "On Substack", url: SiteLinks.substack_subscribe, external: true),
+      (JoinItem.new(label: "Patreon", note: "Paid tiers", url: SiteLinks::PATREON, external: true) if SiteLinks::PATREON)
+    ].compact
+  end
+
+  def nsfw_mode(nsfw_options)
+    return "hide" if nsfw_options["banish"]
+
+    nsfw_options["always"] ? "show" : "blur"
+  end
+end

@@ -1,4 +1,7 @@
 class ApplicationController < ActionController::Base
+  include AdminSession
+  include RedesignPreview
+
   NavItem = Struct.new(:key, :label, :path, :children, :options)
 
   before_action :unstringly_type_nsfw_cookies

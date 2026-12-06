@@ -1,0 +1,60 @@
+<aside id="reading-settings" class="rd-panel" hidden aria-labelledby="reading-settings-title" data-reading-settings-target="panel">
+  <div class="rd-panel__head">
+    <h2 id="reading-settings-title">Reading settings</h2>
+    <button type="button" class="rd-icon" aria-label="Close" data-action="reading-settings#close">✕</button>
+  </div>
+
+  <fieldset class="rd-set">
+    <legend>Theme</legend>
+    <div class="rd-seg">
+      <% ReadingSettings::THEMES.each do |value, label| %>
+        <button type="button" data-setting="theme" data-value="<%= value %>" aria-pressed="<%= settings.theme == value %>"
+                data-action="reading-settings#choose"><%= label %></button>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <div class="rd-set">
+    <label class="rd-set__label" for="reading-settings-scale">Text size</label>
+    <div class="rd-size">
+      <small aria-hidden="true">A</small>
+      <input id="reading-settings-scale" type="range" min="<%= ReadingSettings::SCALES.min %>" max="<%= ReadingSettings::SCALES.max %>"
+             step="0.1" value="<%= settings.scale %>" data-action="input->reading-settings#scale">
+      <b aria-hidden="true">A</b>
+    </div>
+  </div>
+
+  <fieldset class="rd-set">
+    <legend>Font</legend>
+    <div class="rd-seg">
+      <% ReadingSettings::FONTS.each do |value, label| %>
+        <button type="button" data-setting="font" data-value="<%= value %>" aria-pressed="<%= settings.font == value %>"
+                data-action="reading-settings#choose"><%= label %></button>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <fieldset class="rd-set">
+    <legend>Comfort</legend>
+    <% ReadingSettings::FLAGS.each do |value, label| %>
+      <label class="rd-switch">
+        <span><%= label %></span>
+        <input type="checkbox" role="switch" value="<%= value %>" <%= "checked" if settings.flag?(value) %>
+               data-action="reading-settings#flag">
+      </label>
+    <% end %>
+  </fieldset>
+
+  <fieldset class="rd-set">
+    <legend>NSFW posts</legend>
+    <div class="rd-seg">
+      <% NSFW_MODES.each do |value, label| %>
+        <button type="button" data-value="<%= value %>" aria-pressed="<%= nsfw_mode == value %>"
+                data-action="reading-settings#nsfw"><%= label %></button>
+      <% end %>
+    </div>
+    <p class="rd-fine">Blurred pictures clear when you hover over or tap them.</p>
+  </fieldset>
+
+  <p class="rd-fine">Saved on this device. Until you choose otherwise, the site follows your device’s own dark-mode and reduced-motion settings.</p>
+</aside>

@@ -1,0 +1,50 @@
+<%= render ModalComponent.new(type: 'irritate') do %>
+  <div class="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4 font-['Racing_Sans_One'] text-center text-white">
+    <h1 class="absolute w-[calc(100%-3rem)] top-[15%] text-2xl sm:text-4xl uppercase leading-[1.1rem]">We interrupt this blog</h1>
+    <h2 class="absolute top-[32%] w-[calc(100%-3rem)] text-lg sm:text-xl">to annoy you</h2>
+    <h2 class="absolute top-[48%] w-[calc(100%-3rem)] text-lg sm:text-xl">and make things</h2>
+    <h2 class="absolute top-[62%] w-[calc(100%-3rem)] text-lg sm:text-xl">generally</h2>
+    <%= image_tag 'bbc-globe.jpg' %>
+    <%= image_tag 'idle-wink-nudge-cropped.jpg' %>
+  </div>
+
+  <div class="bg-white dark:bg-gray-800 
+              px-4 sm:px-6
+              pb-4 sm:pb-6
+              flex 
+              justify-center">
+    <button class="min-w-fit
+                  rounded-md
+                  border
+                  border-transparent
+                  shadow-xl
+                  px-4
+                  py-2
+                  bg-red-800
+                  text-base
+                  font-medium
+                  text-white
+                  hover:bg-red-700
+                  hover:tracking-widest
+                  hover:before:content-['😱']
+                  hover:after:content-['😱']
+                  hover:focus:before:content-['😱😱']
+                  hover:focus:after:content-['😱😱']
+                  hover:focus:bg-red-500
+                  hover:focus:tracking-[.4em]
+                  hover:focus:font-normal
+                  focus:outline-none
+                  focus:ring-2
+                  focus:ring-offset-2
+                  focus:ring-red-500
+                  focus:tracking-[.5em]
+                  focus:before:content-['😱😱😱']
+                  focus:after:content-['😱😱😱']
+                  focus:uppercase
+                  focus:font-bold
+                  focus:bg-red-400"
+            x-on:click="isOpen=false">
+      irritating
+    </button>
+  </div>
+<% end %>

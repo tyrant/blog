@@ -3,6 +3,7 @@ Rails.application.routes.draw do
   get 'posts/:id/prev_nek', to: 'posts#prev_nek', as: 'prev_nek'
   get 'privacy', to: 'application#privacy'
   get 'contact', to: 'application#contact'
+  patch "design-preview", to: "design_previews#update", as: :design_preview
   resources :landing, only: [:index] do
     collection do
       post :submit
