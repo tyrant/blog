@@ -103,6 +103,19 @@ class SubstackQuotation < ApplicationRecord
       .first(count)
   end
 
+  # Up to `count` random shareable quotations short enough for the site's
+  # carousel, from readers (not Mikey himself) and distinct by quote text.
+  CAROUSEL_MAX_LENGTH = 300
+
+  def self.for_carousel(count)
+    shareable.left_joins(:substack_user)
+      .where("substack_users.handle IS DISTINCT FROM ?", SiteLinks::SUBSTACK_HANDLE)
+      .where("char_length(substack_quotations.quotation) <= ?", CAROUSEL_MAX_LENGTH)
+      .includes(:substack_user).order(Arel.sql("RANDOM()")).limit(count * 3).to_a
+      .uniq { |quotation| quotation.quotation.to_s.strip.downcase }
+      .first(count)
+  end
+
   # Fill post + author metadata from the comment's Substack data. Invoked by the
   # admin form on create — the user supplies only the comment URL and the blurb.
   def populate_from_substack!(client: nil)

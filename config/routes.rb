@@ -10,7 +10,7 @@ Rails.application.routes.draw do
       get :download
     end
   end
-  root to: 'application#index'
+  root to: "home#show"
 
   mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
 
@@ -61,7 +61,7 @@ Rails.application.routes.draw do
   get 'apocalypse/4-praetorian-prostitutes',
     to: redirect('the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-four-the-praetorian-prostitutes')
 
-  get 'blog/:year/:month/:slug', to: 'posts#show', constraints: { year: /\d{4}/, month: /\d{1,2}/ }
+  get 'blog/:year/:month/:slug', to: 'posts#show', constraints: { year: /\d{4}/, month: /\d{1,2}/ }, as: :public_blog_post
 
   scope module: :comfy, as: :comfy do
     scope module: :admin do

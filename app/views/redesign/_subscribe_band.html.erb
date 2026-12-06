@@ -1,0 +1,19 @@
+<section class="rd-band" aria-labelledby="subscribe-heading">
+  <div class="rd-wrap rd-band__inner">
+    <div>
+      <h2 id="subscribe-heading" class="rd-band__title">
+        <%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>
+        Terrible advice, straight to your inbox
+      </h2>
+      <p>New posts by email, free. Ask a question and it might end up answered.</p>
+    </div>
+    <div>
+      <%= form_with url: SiteLinks.substack_subscribe, method: :get, local: true, class: "rd-band__form", data: { turbo: false } do %>
+        <%= email_field_tag :email, nil, placeholder: "you@example.com", required: true, autocomplete: "email",
+                            aria: { label: "Email address" } %>
+        <button type="submit" class="rd-btn">Subscribe</button>
+      <% end %>
+      <p class="rd-band__fine">Free, on Substack. No spam, just terrible advice. Unsubscribe any time.</p>
+    </div>
+  </div>
+</section>

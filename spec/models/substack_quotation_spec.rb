@@ -206,6 +206,25 @@ RSpec.describe SubstackQuotation do
     end
   end
 
+  describe '.for_carousel' do
+    subject(:texts) { described_class.for_carousel(10).map(&:quotation) }
+
+    def quote(text, author: create(:substack_user), share: true)
+      described_class.create!(quotation: text, comment_url: "https://x/comment/#{text.parameterize}",
+                              post_title: 'P', post_url: 'https://x/p/1', substack_user: author, share: share)
+    end
+
+    before do
+      quote('From a reader')
+      quote('From nobody in particular', author: nil)
+      quote('Not to be shared', share: false)
+      quote('From Mikey himself', author: create(:substack_user, handle: SiteLinks::SUBSTACK_HANDLE))
+      quote('Far too long ' * 30)
+    end
+
+    it { expect(texts).to match_array ['From a reader', 'From nobody in particular'] }
+  end
+
   describe '.sample_excluding' do
     def quote(text, post_url, author: create(:substack_user))
       described_class.create!(quotation: text, comment_url: "https://x/comment/#{text.parameterize}",

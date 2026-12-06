@@ -1,0 +1,26 @@
+<section class="rd-quotes" aria-label="What readers say" data-controller="carousel">
+  <%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>
+  <ul class="rd-quotes__track" data-carousel-target="track">
+    <% quotations.each do |quotation| %>
+      <li class="rd-quote">
+        <figure>
+          <blockquote><p><%= text(quotation) %></p></blockquote>
+          <figcaption>
+            <%= author(quotation) %>
+            <span>on Substack</span>
+          </figcaption>
+        </figure>
+      </li>
+    <% end %>
+  </ul>
+  <% if quotations.size > 1 %>
+    <div class="rd-quotes__nav">
+      <button type="button" class="rd-icon" aria-label="Previous quotation" data-action="carousel#previous">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <button type="button" class="rd-icon" aria-label="Next quotation" data-action="carousel#next">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+  <% end %>
+</section>

@@ -1,0 +1,54 @@
+<% content_for :title, "Mikey Clarke: comedy novels and today’s TERRIBLE advice" %>
+
+<% nsfw = nsfw_mode(@nsfw_options) %>
+
+<% if @posts.any? %>
+  <section class="rd-section" aria-labelledby="latest-heading">
+    <div class="rd-wrap">
+      <h2 id="latest-heading" class="rd-sec">Latest</h2>
+      <div class="rd-mag">
+        <%= render LeadPostComponent.new(post: @posts.first, nsfw_mode: nsfw) %>
+        <div class="rd-rows">
+          <%= render PostRowComponent.with_collection(@posts[1, 4], nsfw_mode: nsfw) %>
+        </div>
+      </div>
+    </div>
+  </section>
+<% end %>
+
+<%= render "redesign/subscribe_band" %>
+
+<% if @posts.size > 5 %>
+  <section class="rd-section" aria-labelledby="more-heading">
+    <div class="rd-wrap">
+      <h2 id="more-heading" class="rd-sec">More terrible advice</h2>
+      <div class="rd-rows rd-rows--two">
+        <%= render PostRowComponent.with_collection(@posts[5..], nsfw_mode: nsfw) %>
+      </div>
+      <p class="rd-center">
+        <%= link_to "Browse all #{@post_count} posts", comfy_blog_posts_path, class: "rd-btn rd-btn--ghost" %>
+      </p>
+    </div>
+  </section>
+<% end %>
+
+<section class="rd-section" aria-labelledby="series-heading">
+  <div class="rd-wrap">
+    <div class="rd-series__head">
+      <div>
+        <h2 id="series-heading" class="rd-sec rd-sec--plain"><%= BookPart::SERIES_TITLE %></h2>
+        <p class="rd-series__pitch"><%= BookPart::SERIES_PITCH %> Five parts; the first one’s free.</p>
+      </div>
+      <%= link_to "Start with Part 1, free", landing_index_path, class: "rd-btn rd-btn--alt" %>
+    </div>
+    <div class="rd-parts">
+      <%= render PartCardComponent.with_collection(@parts) %>
+    </div>
+  </div>
+</section>
+
+<div class="rd-section">
+  <div class="rd-wrap">
+    <%= render QuotationCarouselComponent.new(quotations: @quotations) %>
+  </div>
+</div>

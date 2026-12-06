@@ -1,0 +1,13 @@
+<article class="rd-lead">
+  <div class="rd-lead__pic<%= " rd-nsfw" if blurred? %>">
+    <%= image_tag image_url(1100, 620), alt: "", width: 1100, height: 620 %>
+    <% if blurred? %><span class="rd-nsfw__label" aria-hidden="true">NSFW</span><% end %>
+    <span class="rd-sticker" aria-hidden="true"><%= sticker %></span>
+  </div>
+  <div class="rd-lead__body">
+    <%= render "redesign/topic_chips", nsfw: nsfw?, topics: topics %>
+    <h3 class="rd-lead__title"><%= link_to post.title, path, class: "rd-stretch" %></h3>
+    <p class="rd-lead__excerpt"><%= excerpt %></p>
+    <p class="rd-row__date"><time datetime="<%= post.published_at.to_date.iso8601 %>"><%= date %></time></p>
+  </div>
+</article>

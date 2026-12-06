@@ -1,0 +1,17 @@
+<% label, url, style = action %>
+<article class="rd-part">
+  <% if part.cover %>
+    <%= image_tag part.cover, alt: "Cover of Part #{part.number}: #{part.title}", class: "rd-part__cover", loading: "lazy", width: 220, height: 351 %>
+  <% else %>
+    <div class="rd-part__cover rd-part__cover--tbd" role="img" aria-label="Cover to come">
+      <b>Part <%= part.number %></b><span>The grand finale</span>
+    </div>
+  <% end %>
+  <div class="rd-part__body">
+    <p class="rd-part__num">Part <%= part.number %> of <%= BookPart::PART_COUNT %></p>
+    <p class="rd-chip"><%= part.status %></p>
+    <h3 class="rd-part__title"><%= part.title %></h3>
+    <p class="rd-part__pitch"><%= part.pitch %></p>
+    <%= link_to label, url, class: ["rd-btn", ("rd-btn--#{style}" if style)].compact.join(" ") %>
+  </div>
+</article>

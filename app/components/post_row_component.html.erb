@@ -1,0 +1,11 @@
+<article class="rd-row">
+  <div class="rd-row__text">
+    <p class="rd-row__date"><time datetime="<%= post.published_at.to_date.iso8601 %>"><%= date %></time></p>
+    <h3 class="rd-row__title"><%= link_to post.title, path, class: "rd-stretch" %></h3>
+    <%= render "redesign/topic_chips", nsfw: nsfw?, topics: topics %>
+  </div>
+  <div class="rd-row__pic<%= " rd-nsfw" if blurred? %>">
+    <%= image_tag image_url(512, 512), alt: "", loading: "lazy", width: 512, height: 512 %>
+    <% if blurred? %><span class="rd-nsfw__label" aria-hidden="true">NSFW</span><% end %>
+  </div>
+</article>

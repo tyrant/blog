@@ -12,6 +12,9 @@ application.register('dark-mode', DarkModeController);
 import ReadingSettingsController from './reading_settings_controller';
 application.register('reading-settings', ReadingSettingsController);
 
+import CarouselController from './carousel_controller';
+application.register('carousel', CarouselController);
+
 import ConsentIsSexyYoController from '../../components/consent_is_sexy_yo_controller';
 application.register('consent-is-sexy-yo', ConsentIsSexyYoController);
 

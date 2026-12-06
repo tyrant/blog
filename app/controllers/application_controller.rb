@@ -16,10 +16,6 @@ class ApplicationController < ActionController::Base
     { code: 'always',    name: 'unblur_nsfw_always',       default: false }
   ]
 
-  def index
-    redirect_to apocalypse_path
-  end
-
   def apocalypse
     @show_other_books = false
     all_bgs = ['1-phwoar', '2-superb', '3-supremacy', '4-praetorian']

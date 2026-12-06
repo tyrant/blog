@@ -1,0 +1,6 @@
+<% if nsfw || topics.any? %>
+  <ul class="rd-chips" aria-label="Topics">
+    <% if nsfw %><li class="rd-chip rd-chip--nsfw">NSFW</li><% end %>
+    <% topics.each do |topic| %><li class="rd-chip"><%= topic %></li><% end %>
+  </ul>
+<% end %>
