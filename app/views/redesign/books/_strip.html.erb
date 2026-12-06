@@ -1,0 +1,20 @@
+<ol class="rd-strip">
+  <% parts.each do |part| %>
+    <li>
+      <% body = capture do %>
+        <% if part.cover %>
+          <%= image_tag part.cover, alt: "", width: 220, height: 351, loading: "lazy" %>
+        <% else %>
+          <span class="rd-strip__tbd" aria-hidden="true">Part <%= part.number %></span>
+        <% end %>
+        <small>Part <%= part.number %> · <%= part.status %></small>
+        <%= part.title %>
+      <% end %>
+      <% if part.route %>
+        <%= link_to body, public_send(part.route), class: "rd-strip__item", aria: { current: part == current ? "page" : nil } %>
+      <% else %>
+        <span class="rd-strip__item"><%= body %></span>
+      <% end %>
+    </li>
+  <% end %>
+</ol>

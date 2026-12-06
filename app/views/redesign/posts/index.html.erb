@@ -1,0 +1,44 @@
+<% content_for :title, "#{@category || "The blog"} · Mikey Clarke" %>
+<% nsfw = nsfw_mode(@nsfw_options) %>
+<% topics = Tag::PUBLIC_NAMES.reject { @nsfw_options["banish"] && _1 == "NSFW" }.sort %>
+
+<section class="rd-section">
+  <div class="rd-wrap">
+    <header class="rd-archive__head">
+      <h1 class="rd-sec"><%= @category || "The blog" %></h1>
+      <p>Every post, newest first. Narrow it down by topic, or search the titles.</p>
+    </header>
+
+    <div class="rd-archive__tools">
+      <nav class="rd-filter" aria-label="Topics">
+        <%= link_to "All", comfy_blog_posts_path(q: @query.presence), aria: { current: @category ? nil : "page" } %>
+        <% topics.each do |topic| %>
+          <%= link_to topic, comfy_blog_posts_path(category: topic, q: @query.presence), aria: { current: @category == topic ? "page" : nil } %>
+        <% end %>
+      </nav>
+
+      <%= form_with url: comfy_blog_posts_path, method: :get, local: true, class: "rd-search", role: "search" do %>
+        <%= hidden_field_tag :category, @category if @category %>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <%= search_field_tag :q, @query, placeholder: "Search titles", aria: { label: "Search post titles" } %>
+        <button type="submit" class="rd-btn">Search</button>
+      <% end %>
+    </div>
+
+    <% if @blog_posts.any? %>
+      <p class="rd-archive__count">
+        <%= @blog_posts.offset_value + 1 %>–<%= @blog_posts.offset_value + @blog_posts.size %> of <%= @blog_posts.total_count %> posts<% if @query.present? %> matching “<%= @query %>”<% end %>
+      </p>
+      <div class="rd-rows rd-rows--two">
+        <%= render PostRowComponent.with_collection(@blog_posts, nsfw_mode: nsfw) %>
+      </div>
+      <%= render PagerComponent.new(current: @blog_posts.current_page, total: @blog_posts.total_pages,
+                                    params: { category: @category, q: @query.presence }) %>
+    <% else %>
+      <p class="rd-archive__empty">
+        No posts<% if @query.present? %> matching “<%= @query %>”<% end %>.
+        <%= link_to "See every post", comfy_blog_posts_path %>
+      </p>
+    <% end %>
+  </div>
+</section>

@@ -1,0 +1,6 @@
+<% if part.praise %>
+  <figure class="rd-praise">
+    <blockquote><p>“<%= part.praise %>”</p></blockquote>
+    <figcaption><%= link_to BookPart::PRAISE_BY[:name], BookPart::PRAISE_BY[:url], target: "_blank", rel: "noopener" %></figcaption>
+  </figure>
+<% end %>

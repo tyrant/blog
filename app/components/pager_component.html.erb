@@ -1,0 +1,17 @@
+<nav class="rd-pager" aria-label="Pages">
+  <% if current > 1 %>
+    <%= link_to page_path(current - 1), class: "rd-pager__step", rel: "prev" do %><span aria-hidden="true">‹</span> Newer<% end %>
+  <% end %>
+  <ol>
+    <% pages.each do |page| %>
+      <% if page == :gap %>
+        <li class="rd-pager__gap" aria-hidden="true">…</li>
+      <% else %>
+        <li><%= link_to page, page_path(page), aria: { current: page == current ? "page" : nil, label: "Page #{page}" } %></li>
+      <% end %>
+    <% end %>
+  </ol>
+  <% if current < total %>
+    <%= link_to page_path(current + 1), class: "rd-pager__step", rel: "next" do %>Older <span aria-hidden="true">›</span><% end %>
+  <% end %>
+</nav>

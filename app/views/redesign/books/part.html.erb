@@ -1,0 +1,54 @@
+<% content_for :title, "Part #{@part.number}: #{@part.title} · Mikey Clarke" %>
+
+<div class="rd-wrap">
+  <nav class="rd-crumbs" aria-label="Breadcrumb">
+    <%= link_to "Books", apocalypse_path %> › <%= link_to BookPart::SERIES_TITLE, apocalypse_path %> › Part <%= @part.number %>
+  </nav>
+
+  <section class="rd-product">
+    <%= image_tag @part.cover_large, alt: "Cover of Part #{@part.number}: #{@part.title}", class: "rd-product__cover", width: 1410, height: 2250 %>
+    <div class="rd-product__info">
+      <p class="rd-chip">Part <%= @part.number %> of <%= BookPart::PART_COUNT %> · <%= @part.status %></p>
+      <h1 class="rd-product__title"><%= @part.title %></h1>
+      <p class="rd-product__series"><%= BookPart::SERIES_TITLE %></p>
+      <p class="rd-product__pitch"><%= @part.pitch %> <%= BookPart::SERIES_PITCH %></p>
+
+      <div class="rd-buyrow">
+        <% if @part.available? %>
+          <details class="rd-buy" data-reading-settings-target="menu">
+            <summary class="rd-btn">Buy the ebook <span aria-hidden="true">▾</span></summary>
+            <ul class="rd-buy__menu">
+              <% @part.shop_links.each do |name, url| %>
+                <li><%= link_to url, target: "_blank", rel: "noopener" do %><%= name %> <span aria-hidden="true">↗</span><% end %></li>
+              <% end %>
+            </ul>
+          </details>
+        <% elsif !@part.free? %>
+          <%= link_to "Tell me when it’s back", SiteLinks.substack_subscribe, class: "rd-btn" %>
+        <% end %>
+        <% if @part.free? %>
+          <%= link_to "Read it free", landing_index_path, class: "rd-btn rd-btn--alt" %>
+        <% else %>
+          <%= link_to "Start with Part 1, free", landing_index_path, class: "rd-btn rd-btn--ghost" %>
+        <% end %>
+      </div>
+      <% unless @part.available? || @part.free? %>
+        <p class="rd-fine">This part is between stores while it moves to new ones. It’ll be back soon.</p>
+      <% end %>
+
+      <%= render "redesign/books/praise", part: @part %>
+    </div>
+  </section>
+
+  <section class="rd-section rd-story" aria-labelledby="story-heading">
+    <h2 id="story-heading" class="rd-sec">The story</h2>
+    <div class="rd-prose prose prose-lg max-w-none">
+      <%= render @part.blurb_partial %>
+    </div>
+  </section>
+
+  <section class="rd-section" aria-labelledby="series-heading">
+    <h2 id="series-heading" class="rd-sec">The whole series</h2>
+    <%= render "redesign/books/strip", parts: @parts, current: @part %>
+  </section>
+</div>

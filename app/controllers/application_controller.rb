@@ -8,6 +8,7 @@ class ApplicationController < ActionController::Base
   before_action :instanceify_nsfw_cookies
   before_action :init_nav_items
   before_action :init_amazon_tlds, only: [:phwoar, :superb, :supremacy, :praetorian]
+  before_action :render_redesigned_book_page, only: %i[apocalypse phwoar superb supremacy praetorian], if: :redesign?
 
   STR_TO_BOOL = [true, false].map { |b| [b.to_s, b] }.to_h
   COOKIES = [
@@ -158,6 +159,17 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  # The redesign renders the series and part pages from BookPart, ahead of the
+  # classic actions and their per-shop link lists.
+  def render_redesigned_book_page
+    @wide_bg = true
+    @parts = BookPart.all
+    return render("redesign/books/series") if action_name == "apocalypse"
+
+    @part = BookPart.find(action_name)
+    render "redesign/books/part"
+  end
 
   # Our three NSFW-visibility-options cookies are all boolean. But cookies are
   # stringly typed. Convert all three, 'true'/'false', to true/false.
