@@ -9,6 +9,6 @@ RSpec.describe SiteFooterComponent, type: :component do
 
   it { expect(page).to have_link 'Substack: Sexyverse Advice', href: SiteLinks::SUBSTACK }
   it { expect(page).to have_link 'Medium', href: SiteLinks::MEDIUM }
-  it { expect(page).to_not have_link 'Patreon' }
+  it { expect(page).to have_link 'Patreon', href: 'https://www.patreon.com/c/sexyverseadvice' }
   it { expect(page).to have_css 'button[data-reading-settings-target="opener"]', text: 'Reading settings' }
 end

@@ -45,6 +45,16 @@ RSpec.describe 'PagesController', type: :request do
     it { expect(response.body).to include 'Download the cover (JPG)' }
   end
 
+  describe 'GET /newsletter' do
+    before do
+      admin_headers
+      get '/newsletter'
+    end
+
+    it { expect(response.body).to include 'href="https://mikeyclarke.substack.com/subscribe"' }
+    it { expect(response.body).to include 'href="https://www.patreon.com/c/sexyverseadvice"' }
+  end
+
   describe 'GET /reviews' do
     before do
       SubstackQuotation.create!(quotation: 'Spat my coffee.', comment_url: 'https://x/comment/1', post_title: 'P',

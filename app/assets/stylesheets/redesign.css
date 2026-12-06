@@ -839,7 +839,8 @@ html.redesign .rd-product__title { margin: 0.4rem 0 0; font: 3.4rem/1.02 var(--r
 html.redesign .rd-product__series { margin: 0; color: var(--rd-muted); font-weight: 800; }
 html.redesign .rd-product__pitch { max-inline-size: 38rem; margin: 0.9rem 0 1rem; font-size: 1.2rem; line-height: 1.5; }
 
-html.redesign .rd-buyrow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; }
+html.redesign .rd-buyrow,
+html.redesign .rd-btnrow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; }
 html.redesign .rd-buy { position: relative; }
 
 html.redesign .rd-buy__menu {

@@ -12,14 +12,12 @@ RSpec.describe RedesignHelper, type: :helper do
   describe '#join_menu_items' do
     subject(:labels) { helper.join_menu_items.map(&:label) }
 
+    it { expect(labels).to eq ['New posts by email', 'Part 1 of the novel', 'Paid subscription', 'Patreon'] }
+
     context 'without a Patreon page' do
-      it { expect(labels).to eq ['New posts by email', 'Part 1 of the novel', 'Paid subscription'] }
-    end
+      before { stub_const('SiteLinks::PATREON', nil) }
 
-    context 'with a Patreon page' do
-      before { stub_const('SiteLinks::PATREON', 'https://www.patreon.com/example') }
-
-      it { expect(labels.last).to eq 'Patreon' }
+      it { expect(labels).to_not include 'Patreon' }
     end
   end
 

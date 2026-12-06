@@ -22,8 +22,11 @@
     <div class="rd-kit">
       <section class="rd-box">
         <h2>Paid subscription</h2>
-        <p>Some posts are for paying subscribers. A paid subscription on Substack unlocks them.</p>
-        <p><%= link_to "See the paid options", SiteLinks.substack_subscribe, class: "rd-btn rd-btn--ghost" %></p>
+        <p>Some posts are for paying subscribers. A paid subscription on Substack or any paid tier on Patreon unlocks them.</p>
+        <p class="rd-btnrow">
+          <%= link_to "Substack", SiteLinks.substack_subscribe, class: "rd-btn rd-btn--ghost" %>
+          <%= link_to "Patreon", SiteLinks::PATREON, class: "rd-btn rd-btn--ghost", target: "_blank", rel: "noopener" %>
+        </p>
       </section>
       <section class="rd-box">
         <h2>Rather have a book?</h2>
