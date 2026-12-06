@@ -4,6 +4,11 @@ Rails.application.routes.draw do
   get 'privacy', to: 'application#privacy'
   get 'contact', to: 'application#contact'
   patch "design-preview", to: "design_previews#update", as: :design_preview
+  get "about", to: "pages#about", as: :about_page
+  get "press", to: "pages#press", as: :press_page
+  get "newsletter", to: "pages#newsletter", as: :newsletter_page
+  get "reviews", to: "pages#reviews", as: :reviews_page
+  get "faq", to: "pages#faq", as: :faq_page
   resources :landing, only: [:index] do
     collection do
       post :submit

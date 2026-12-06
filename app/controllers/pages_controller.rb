@@ -1,0 +1,28 @@
+# frozen_string_literal: true
+
+# The redesign's new pages: About, press kit, newsletter, reviews and FAQ.
+# Until switch-over they're a 404 for everyone but the previewing admin.
+class PagesController < ApplicationController
+  before_action :require_redesign
+
+  def about; end
+
+  def press
+    @parts = BookPart.all
+  end
+
+  def newsletter; end
+
+  def reviews
+    @parts = BookPart.all
+    @quotations = SubstackQuotation.for_reviews_page
+  end
+
+  def faq; end
+
+  private
+
+  def require_redesign
+    head :not_found unless redesign?
+  end
+end

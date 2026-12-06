@@ -6,6 +6,7 @@ module SiteLinks
   SUBSTACK_HANDLE = "mikeyclarke"
   MEDIUM = "https://mikey-clarke.medium.com"
   PATREON = nil
+  CONTACT_EMAIL = "omg@sexyverse.email"
 
   def self.substack_subscribe
     "#{SUBSTACK}/subscribe"

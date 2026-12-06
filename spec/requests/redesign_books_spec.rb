@@ -13,7 +13,7 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
     before { get series }
 
     it { expect(response.body).to include 'rd-parts' }
-    it { expect(response.body).to include 'What Sarah Jane Barnett said' }
+    it { expect(response.body).to include 'What people say' }
   end
 
   describe 'a part waiting to go back into stores' do

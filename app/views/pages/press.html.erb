@@ -1,0 +1,60 @@
+<% content_for :title, "Press kit · Mikey Clarke" %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <h1 class="rd-sec">Press kit</h1>
+    <p class="rd-page__lede">
+      Everything you need to write about Mikey Clarke and the Sex Commandos. Anything missing? Email
+      <%= mail_to SiteLinks::CONTACT_EMAIL %>.
+    </p>
+
+    <div class="rd-kit">
+      <section class="rd-box" aria-labelledby="short-bio">
+        <h2 id="short-bio">Short bio</h2>
+        <p>Mikey Clarke writes comedy novels and today’s TERRIBLE advice from Wellington, New Zealand. Mikey’s series <cite><%= BookPart::SERIES_TITLE %></cite> is <%= BookPart::SERIES_PITCH.sub(/\AA /, "a ").delete_suffix(".") %>, in five parts.</p>
+      </section>
+
+      <section class="rd-box" aria-labelledby="long-bio">
+        <h2 id="long-bio">Longer bio</h2>
+        <p>Mikey Clarke lives in Wellington, New Zealand: the windiest city in the world, stunningly beautiful but blustery. A lifelong writer of nonsense, Mikey also reads, jogs, builds web apps, rides motorbikes, hikes, annoys people, learns languages and cooks ridiculous food.</p>
+        <p>Mikey’s comic series <cite><%= BookPart::SERIES_TITLE %></cite> is <%= BookPart::SERIES_PITCH.sub(/\AA /, "a ").delete_suffix(".") %>. Four parts are out, and the finale is due in 2027. Mikey also answers readers’ questions as badly as possible in Today’s TERRIBLE advice, at mikeyclarke.co.nz and on Substack as Sexyverse Advice.</p>
+      </section>
+    </div>
+
+    <h2 class="rd-sec rd-sec--sub">The books</h2>
+    <ul class="rd-kit__books">
+      <% @parts.each do |part| %>
+        <li class="rd-box">
+          <% if part.cover %>
+            <%= image_tag part.cover, alt: "Cover of Part #{part.number}", width: 220, height: 351 %>
+          <% end %>
+          <div>
+            <h3>Part <%= part.number %>: <%= part.title %></h3>
+            <dl>
+              <dt>Series</dt><dd><%= BookPart::SERIES_TITLE %>, part <%= part.number %> of <%= BookPart::PART_COUNT %></dd>
+              <dt>Format</dt><dd><%= part.coming? ? "Ebook, coming #{part.coming}" : "Ebook" %></dd>
+              <dt>Status</dt><dd><%= part.status %></dd>
+            </dl>
+            <p><%= part.pitch %></p>
+            <% if part.praise %><p class="rd-kit__praise">“<%= part.praise %>” <span>· <%= BookPart::PRAISE_BY[:name] %></span></p><% end %>
+            <% if part.cover_large %>
+              <%= link_to "Download the cover (JPG)", image_path(part.cover_large), download: "#{part.key}-cover.jpg", class: "rd-btn rd-btn--ghost" %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+
+    <div class="rd-kit">
+      <section class="rd-box" aria-labelledby="photos">
+        <h2 id="photos">Photos and logo</h2>
+        <p>Author photos are on the way. Meanwhile, here’s the logo.</p>
+        <p><%= link_to "Download the logo (PNG)", image_path("kissy-transparent.png"), download: "mikey-clarke-logo.png", class: "rd-btn rd-btn--ghost" %></p>
+      </section>
+      <section class="rd-box" aria-labelledby="press-contact">
+        <h2 id="press-contact">Contact</h2>
+        <p>Interviews, review copies and everything else: <%= mail_to SiteLinks::CONTACT_EMAIL %>.</p>
+      </section>
+    </div>
+  </div>
+</section>

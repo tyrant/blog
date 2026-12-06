@@ -9,6 +9,7 @@ class ApplicationController < ActionController::Base
   before_action :init_nav_items
   before_action :init_amazon_tlds, only: [:phwoar, :superb, :supremacy, :praetorian]
   before_action :render_redesigned_book_page, only: %i[apocalypse phwoar superb supremacy praetorian], if: :redesign?
+  before_action :render_redesigned_text_page, only: %i[contact privacy], if: :redesign?
 
   STR_TO_BOOL = [true, false].map { |b| [b.to_s, b] }.to_h
   COOKIES = [
@@ -169,6 +170,11 @@ class ApplicationController < ActionController::Base
 
     @part = BookPart.find(action_name)
     render "redesign/books/part"
+  end
+
+  def render_redesigned_text_page
+    @wide_bg = true
+    render "redesign/pages/#{action_name}"
   end
 
   # Our three NSFW-visibility-options cookies are all boolean. But cookies are

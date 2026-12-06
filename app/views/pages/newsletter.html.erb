@@ -1,0 +1,35 @@
+<% content_for :title, "The newsletter · Mikey Clarke" %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <h1 class="rd-sec">The newsletter</h1>
+    <p class="rd-page__lede">New terrible advice by email, free, whenever a post lands. It comes from Substack, where the newsletter is called Sexyverse Advice.</p>
+
+    <div class="rd-endbox rd-newsletter">
+      <h2 class="rd-endbox__title"><%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>Get it by email</h2>
+      <ul>
+        <li>Every new post, straight to your inbox.</li>
+        <li>News when parts of the series are out, including the finale.</li>
+        <li>Unsubscribe whenever you like.</li>
+      </ul>
+      <%= form_with url: SiteLinks.substack_subscribe, method: :get, local: true, class: "rd-band__form", data: { turbo: false } do %>
+        <%= email_field_tag :email, nil, placeholder: "you@example.com", required: true, autocomplete: "email",
+                            id: "newsletter-email", aria: { label: "Email address" } %>
+        <button type="submit" class="rd-btn rd-btn--alt">Subscribe</button>
+      <% end %>
+    </div>
+
+    <div class="rd-kit">
+      <section class="rd-box">
+        <h2>Paid subscription</h2>
+        <p>Some posts are for paying subscribers. A paid subscription on Substack unlocks them.</p>
+        <p><%= link_to "See the paid options", SiteLinks.substack_subscribe, class: "rd-btn rd-btn--ghost" %></p>
+      </section>
+      <section class="rd-box">
+        <h2>Rather have a book?</h2>
+        <p>Part 1 of the Sex Commandos is free by email.</p>
+        <p><%= link_to "Get Part 1 free", landing_index_path, class: "rd-btn rd-btn--alt" %></p>
+      </section>
+    </div>
+  </div>
+</section>

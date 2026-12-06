@@ -116,6 +116,16 @@ class SubstackQuotation < ApplicationRecord
       .first(count)
   end
 
+  # Shareable quotations from readers for the site's Reviews page, in the order
+  # set on the admin Quotations page.
+  REVIEWS_PAGE_LIMIT = 200
+
+  def self.for_reviews_page
+    shareable.left_joins(:substack_user)
+      .where("substack_users.handle IS DISTINCT FROM ?", SiteLinks::SUBSTACK_HANDLE)
+      .includes(:substack_user).by_position.limit(REVIEWS_PAGE_LIMIT)
+  end
+
   # Fill post + author metadata from the comment's Substack data. Invoked by the
   # admin form on create — the user supplies only the comment URL and the blurb.
   def populate_from_substack!(client: nil)

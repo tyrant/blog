@@ -6,7 +6,7 @@ module RedesignHelper
   JoinItem = Struct.new(:label, :note, :url, :external, keyword_init: true)
 
   def redesign_nav_links
-    [["Books", apocalypse_path], ["Blog", comfy_blog_posts_path], ["Contact", contact_path]].map do |label, path|
+    [["Books", apocalypse_path], ["Blog", comfy_blog_posts_path], ["Reviews", reviews_page_path], ["About", about_page_path]].map do |label, path|
       SiteLink.new(label:, path:, current: request.path.start_with?(path))
     end
   end

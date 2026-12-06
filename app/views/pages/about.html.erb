@@ -1,0 +1,27 @@
+<% content_for :title, "About · Mikey Clarke" %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <h1 class="rd-sec">About Mikey</h1>
+    <div class="rd-about">
+      <%= image_tag "kissy-transparent.png", alt: "", class: "rd-about__face" %>
+      <div class="rd-prose prose prose-lg">
+        <p>I live in Wellington, New Zealand. It’s the windiest city in the world. Stunningly beautiful, but blustery.</p>
+        <p>Besides writing, I read, jog, build web apps, ride motorbikes, hike, annoy people, learn languages, and cook ridiculous food. I’ve enjoyed writing nonsense my entire life.</p>
+
+        <h2>What I write</h2>
+        <p>
+          <%= link_to BookPart::SERIES_TITLE, apocalypse_path %>: <%= BookPart::SERIES_PITCH.sub(/\AA /, "a ").delete_suffix(".") %>, in five parts.
+          <%= link_to "Part 1 is free", landing_index_path %>.
+        </p>
+        <p><%= link_to "Today’s TERRIBLE advice", comfy_blog_posts_path %>: readers ask me questions, and I answer them as badly as I possibly can.</p>
+
+        <h2>Say hello</h2>
+        <p>
+          Email <%= mail_to SiteLinks::CONTACT_EMAIL %>, or use the <%= link_to "contact page", contact_path %>.
+          Journalists, podcasters and reviewers: the <%= link_to "press kit", press_page_path %> has bios, covers and book details.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

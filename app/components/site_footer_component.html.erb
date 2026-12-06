@@ -12,12 +12,17 @@
       <ul>
         <li><%= link_to "Books", apocalypse_path %></li>
         <li><%= link_to "Blog", comfy_blog_posts_path %></li>
+        <li><%= link_to "Reviews", reviews_page_path %></li>
         <li><%= link_to "Part 1, free", landing_index_path %></li>
+        <li><%= link_to "Newsletter", newsletter_page_path %></li>
       </ul>
     </nav>
     <nav aria-labelledby="footer-site">
       <h2 id="footer-site">Site</h2>
       <ul>
+        <li><%= link_to "About", about_page_path %></li>
+        <li><%= link_to "Press kit", press_page_path %></li>
+        <li><%= link_to "FAQ", faq_page_path %></li>
         <li><%= link_to "Contact", contact_path %></li>
         <li><button type="button" class="rd-linkish" data-reading-settings-target="opener" data-action="reading-settings#toggle">Reading settings</button></li>
         <li><%= link_to "Privacy", privacy_path %></li>

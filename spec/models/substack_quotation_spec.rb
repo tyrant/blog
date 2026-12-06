@@ -225,6 +225,24 @@ RSpec.describe SubstackQuotation do
     it { expect(texts).to match_array ['From a reader', 'From nobody in particular'] }
   end
 
+  describe '.for_reviews_page' do
+    subject(:texts) { described_class.for_reviews_page.map(&:quotation) }
+
+    def quote(text, position, author: create(:substack_user), share: true)
+      described_class.create!(quotation: text, comment_url: "https://x/comment/#{text.parameterize}", post_title: 'P',
+                              post_url: 'https://x/p/1', substack_user: author, share: share, position: position)
+    end
+
+    before do
+      quote('Second', 2)
+      quote('First', 1)
+      quote('Hidden', 3, share: false)
+      quote('Mine', 4, author: create(:substack_user, handle: SiteLinks::SUBSTACK_HANDLE))
+    end
+
+    it { expect(texts).to eq %w[First Second] }
+  end
+
   describe '.sample_excluding' do
     def quote(text, post_url, author: create(:substack_user))
       described_class.create!(quotation: text, comment_url: "https://x/comment/#{text.parameterize}",

@@ -1,0 +1,13 @@
+<% content_for :title, "Contact · Mikey Clarke" %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <h1 class="rd-sec">Contact</h1>
+    <div class="rd-endbox rd-contact">
+      <h2 class="rd-endbox__title"><%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>Say hi</h2>
+      <p>I’d love to hear from you. If you’d like to reach out and say hi, or perhaps “good god man and/or woman what actually goes on in that head of yours”, or hell, why not both, then by all means email me.</p>
+      <p><%= mail_to SiteLinks::CONTACT_EMAIL, class: "rd-btn rd-btn--alt" %></p>
+    </div>
+    <p class="rd-page__lede">Writing about the books? The <%= link_to "press kit", press_page_path %> has bios, covers and book details.</p>
+  </div>
+</section>

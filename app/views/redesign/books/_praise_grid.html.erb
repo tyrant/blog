@@ -1,0 +1,10 @@
+<ul class="rd-praise-grid">
+  <% parts.select(&:praise).each do |part| %>
+    <li>
+      <blockquote><p>“<%= part.praise %>”</p></blockquote>
+      <p class="rd-praise-grid__part">
+        <%= BookPart::PRAISE_BY[:name] %> on Part <%= part.number %>: <%= link_to part.title, public_send(part.route) %>
+      </p>
+    </li>
+  <% end %>
+</ul>

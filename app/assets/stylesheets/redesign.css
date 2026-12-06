@@ -1010,3 +1010,52 @@ html.redesign .rd-pager__gap { display: grid; place-items: center; min-inline-si
 }
 
 html.redesign .rd-pager a { white-space: nowrap; }
+
+/* New pages: About, press kit, newsletter, reviews, FAQ, contact */
+html.redesign .rd-page { max-inline-size: 62rem; }
+html.redesign .rd-page__lede { max-inline-size: 44rem; margin: -0.5rem 0 1.75rem; color: var(--rd-muted); font-size: 1.15rem; }
+html.redesign .rd-page__lede a,
+html.redesign .rd-box p a,
+html.redesign .rd-faq a { color: var(--rd-red); font-weight: 700; }
+html.redesign .rd-sec--sub { margin-top: 2.25rem; font-size: 2.1rem; }
+
+html.redesign .rd-about { display: grid; grid-template-columns: 9rem 1fr; gap: 2.5rem; align-items: start; }
+html.redesign .rd-about__face { inline-size: 9rem; block-size: 9rem; rotate: -8deg; }
+html.redesign .rd-about .rd-prose { max-inline-size: 44rem; }
+
+html.redesign .rd-kit { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.1rem; margin-top: 1.25rem; }
+html.redesign .rd-box p { margin: 0 0 0.75rem; line-height: 1.6; }
+html.redesign .rd-box p:last-child { margin-bottom: 0; }
+
+html.redesign .rd-kit__books { display: grid; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+html.redesign .rd-kit__books > li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1.25rem; align-items: start; }
+html.redesign .rd-kit__books img { inline-size: 7.5rem; block-size: auto; border: 2px solid var(--rd-line); border-radius: 6px; }
+html.redesign .rd-kit__books h3 { margin: 0 0 0.5rem; font: 1.35rem/1.1 var(--rd-head); }
+html.redesign .rd-kit__books dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.9rem; margin: 0 0 0.75rem; font-size: 0.92rem; }
+html.redesign .rd-kit__books dt { color: var(--rd-muted); font-weight: 800; }
+html.redesign .rd-kit__books dd { margin: 0; }
+html.redesign .rd-kit__praise { font-style: italic; }
+html.redesign .rd-kit__praise span { font-style: normal; color: var(--rd-muted); }
+html.redesign .rd-kit__books .rd-btn { padding: 0.5rem 0.9rem; font-size: 0.88rem; }
+
+html.redesign .rd-newsletter ul { margin: 0.9rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+html.redesign .rd-newsletter .rd-band__form,
+html.redesign .rd-contact .rd-btn { margin-top: 1.1rem; }
+html.redesign .rd-contact { margin: 0 0 1.75rem; }
+
+html.redesign .rd-reviews { columns: 3 17rem; column-gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+html.redesign .rd-reviews > li { break-inside: avoid; margin-bottom: 1.1rem; }
+html.redesign .rd-reviews blockquote { margin: 0; font-size: 1.02rem; line-height: 1.5; }
+html.redesign .rd-reviews blockquote p { margin: 0; }
+html.redesign .rd-reviews__by { margin: 0.6rem 0 0 !important; color: var(--rd-muted); font-weight: 800; font-size: 0.85rem; }
+
+html.redesign .rd-faq { display: grid; gap: 1rem; margin: 0; }
+html.redesign .rd-faq dt { margin-bottom: 0.4rem; color: var(--rd-red); font: 1.3rem/1.15 var(--rd-head); }
+html.redesign .rd-faq dd { margin: 0; line-height: 1.6; }
+
+@media (max-width: 48rem) {
+  html.redesign .rd-about { grid-template-columns: 1fr; gap: 1rem; }
+  html.redesign .rd-about__face { inline-size: 5rem; block-size: 5rem; }
+  html.redesign .rd-kit__books > li { grid-template-columns: 5rem 1fr; }
+  html.redesign .rd-kit__books img { inline-size: 5rem; }
+}

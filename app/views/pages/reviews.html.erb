@@ -1,0 +1,28 @@
+<% content_for :title, "Reviews · Mikey Clarke" %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <h1 class="rd-sec">Reviews</h1>
+    <p class="rd-page__lede">What people have said about the novels and the TERRIBLE advice.</p>
+
+    <h2 class="rd-sec rd-sec--sub">On the novels</h2>
+    <%= render "redesign/books/praise_grid", parts: @parts %>
+
+    <% if @quotations.any? %>
+      <h2 class="rd-sec rd-sec--sub">From readers</h2>
+      <ul class="rd-reviews">
+        <% @quotations.each do |quotation| %>
+          <li class="rd-box">
+            <blockquote><p><%= quotation.quotation.to_s.squish %></p></blockquote>
+            <p class="rd-reviews__by">
+              <%= quotation.substack_user&.name.presence || "A reader" %>
+              <% if quotation.comment_url.to_s.start_with?("https://") %>
+                · <%= link_to "on Substack ↗", quotation.comment_url, target: "_blank", rel: "noopener" %>
+              <% end %>
+            </p>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

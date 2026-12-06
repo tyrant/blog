@@ -1,0 +1,42 @@
+<% content_for :title, "FAQ · Mikey Clarke" %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <h1 class="rd-sec">Questions, answered (helpfully, for once)</h1>
+
+    <dl class="rd-faq">
+      <div class="rd-box">
+        <dt>Is Part 1 really free?</dt>
+        <dd>Yes. Pop your email in on the <%= link_to "free book page", landing_index_path %> and a download link lands in your inbox.</dd>
+      </div>
+      <div class="rd-box">
+        <dt>Where can I buy the other parts?</dt>
+        <dd>They’re moving to new stores and will be back on Amazon, Apple Books and Google Play soon. <%= link_to "Join the newsletter", newsletter_page_path %> to hear when.</dd>
+      </div>
+      <div class="rd-box">
+        <dt>How many parts are there?</dt>
+        <dd>Five. Parts 1 to 4 are written, and the finale, Part 5, is due in 2027.</dd>
+      </div>
+      <div class="rd-box">
+        <dt>Is the advice real?</dt>
+        <dd>Absolutely not. Please don’t follow it.</dd>
+      </div>
+      <div class="rd-box">
+        <dt>Some posts are NSFW. Can I avoid them?</dt>
+        <dd>Yes. Press the <b>Aa</b> button at the top of any page and choose to hide NSFW posts, blur their pictures, or show everything.</dd>
+      </div>
+      <div class="rd-box">
+        <dt>Where else can I read the posts?</dt>
+        <dd>Every post also goes out on Substack as <%= link_to "Sexyverse Advice", SiteLinks::SUBSTACK, target: "_blank", rel: "noopener" %>, and on <%= link_to "Medium", SiteLinks::MEDIUM, target: "_blank", rel: "noopener" %>. The originals live here.</dd>
+      </div>
+      <div class="rd-box">
+        <dt>Can I write about the books or interview Mikey?</dt>
+        <dd>Please do. The <%= link_to "press kit", press_page_path %> has bios, covers and book details.</dd>
+      </div>
+      <div class="rd-box">
+        <dt>How do I get in touch?</dt>
+        <dd>Email <%= mail_to SiteLinks::CONTACT_EMAIL %>, or use the <%= link_to "contact page", contact_path %>.</dd>
+      </div>
+    </dl>
+  </div>
+</section>
