@@ -1,0 +1,18 @@
+<section class="rd-endbox" aria-labelledby="endbox-heading">
+  <h2 id="endbox-heading" class="rd-endbox__title">
+    <%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>
+    Get the next one by email
+  </h2>
+  <p>Free, whenever new terrible advice lands.</p>
+  <%= form_with url: SiteLinks.substack_subscribe, method: :get, local: true, class: "rd-band__form", data: { turbo: false } do %>
+    <%= email_field_tag :email, nil, placeholder: "you@example.com", required: true, autocomplete: "email",
+                        id: "endbox-email", aria: { label: "Email address" } %>
+    <button type="submit" class="rd-btn rd-btn--alt">Subscribe</button>
+  <% end %>
+  <% links = post_copies(post).map { |platform, url| link_to(platform, url, target: "_blank", rel: "noopener") } %>
+  <% if links.any? %>
+    <p class="rd-endbox__also">
+      Also on <%= safe_join(links[0...-1], ", ") %><%= " and " if links.size > 1 %><%= links.last %>.
+    </p>
+  <% end %>
+</section>

@@ -1,0 +1,16 @@
+<nav class="rd-postnav" aria-label="Older and newer posts">
+  <% if older %>
+    <%= link_to post_path_for(older), class: "rd-postnav__link" do %>
+      <small>← Older</small><%= older.title %>
+    <% end %>
+  <% else %>
+    <p class="rd-postnav__link rd-postnav__none"><small>← Older</small>This is the very first post.</p>
+  <% end %>
+  <% if newer %>
+    <%= link_to post_path_for(newer), class: "rd-postnav__link rd-postnav__link--newer" do %>
+      <small>Newer →</small><%= newer.title %>
+    <% end %>
+  <% else %>
+    <p class="rd-postnav__link rd-postnav__link--newer rd-postnav__none"><small>Newer →</small>Nothing newer yet. You’re up to date.</p>
+  <% end %>
+</nav>

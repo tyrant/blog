@@ -1,5 +1,7 @@
-<% if nsfw || topics.any? %>
+<% paid = local_assigns.fetch(:paid, false) %>
+<% if nsfw || paid || topics.any? %>
   <ul class="rd-chips" aria-label="Topics">
+    <% if paid %><li class="rd-chip rd-chip--paid">Paid</li><% end %>
     <% if nsfw %><li class="rd-chip rd-chip--nsfw">NSFW</li><% end %>
     <% topics.each do |topic| %><li class="rd-chip"><%= topic %></li><% end %>
   </ul>

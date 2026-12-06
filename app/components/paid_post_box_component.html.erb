@@ -1,0 +1,23 @@
+<section class="rd-unlock" aria-labelledby="unlock-heading">
+  <h2 id="unlock-heading" class="rd-unlock__title">
+    <%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>
+    The rest is for paying readers
+  </h2>
+  <% if options.any? %>
+    <p>This post is paid on every platform I publish to. Pay on any one of them and the whole post is yours there.</p>
+    <ul class="rd-unlock__options">
+      <% options.each do |platform, url, note| %>
+        <li>
+          <%= link_to url, target: "_blank", rel: "noopener" do %>
+            <b><%= platform %> <span aria-hidden="true">↗</span></b>
+            <small><%= note %></small>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <p class="rd-fine">Already paying on one of them? Open it there and you’re in.</p>
+  <% else %>
+    <p>Paid subscribers on Substack get the whole thing.</p>
+    <p><%= link_to "Subscribe on Substack", SiteLinks.substack_subscribe, class: "rd-btn" %></p>
+  <% end %>
+</section>

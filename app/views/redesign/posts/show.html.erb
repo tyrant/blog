@@ -1,0 +1,32 @@
+<% content_for :title, "#{@cms_post.title} · Mikey Clarke" %>
+<% nsfw = nsfw_mode(@nsfw_options) %>
+
+<div class="rd-wrap rd-post">
+  <%= render PostHeaderComponent.new(post: @cms_post, nsfw_mode: nsfw, admin: admin_authenticated?) %>
+
+  <div class="rd-post__grid">
+    <article class="rd-post__article">
+      <div class="post-body rd-prose prose prose-lg max-w-none">
+        <%= @cms_post.public_content_html.html_safe %>
+      </div>
+
+      <% if @cms_post.paywalled? %>
+        <%= render PaidPostBoxComponent.new(post: @cms_post) %>
+      <% else %>
+        <%= render "redesign/posts/end_box", post: @cms_post %>
+      <% end %>
+
+      <%= render "redesign/posts/post_nav", older: @older, newer: @newer %>
+    </article>
+
+    <%= render "redesign/posts/sidebar", yearly_posts: @yearly_random_posts, banish: @nsfw_options["banish"] %>
+  </div>
+</div>
+
+<% if @quotations.any? %>
+  <section class="rd-qband">
+    <div class="rd-wrap"><%= render QuotationCarouselComponent.new(quotations: @quotations) %></div>
+  </section>
+<% end %>
+
+<%= render "redesign/posts/comments", post: @cms_post %>

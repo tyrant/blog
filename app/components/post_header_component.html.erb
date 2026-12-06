@@ -1,0 +1,9 @@
+<header class="rd-post__head">
+  <% if admin? %>
+    <%= link_to "View in Admin", edit_comfy_admin_blog_post_path(site_id: post.site_id, id: post.id),
+                class: "rd-btn rd-btn--ghost rd-post__admin", target: "_blank", rel: "noopener" %>
+  <% end %>
+  <%= render "redesign/topic_chips", nsfw: nsfw?, topics: topics, paid: post.paywalled? %>
+  <h1 class="rd-post__title"><%= post.title %></h1>
+  <p class="rd-post__meta"><time datetime="<%= post.published_at.to_date.iso8601 %>"><%= date %></time> · Mikey Clarke</p>
+</header>

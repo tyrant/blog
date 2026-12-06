@@ -109,6 +109,11 @@ class Comfy::Blog::Post < ActiveRecord::Base
     socials_url_for(platform: "medium").presence
   end
 
+  # Public cross-link to this post's Patreon copy.
+  def patreon_url
+    socials_url_for(platform: "patreon").presence
+  end
+
   # Public cross-link to this post's Bluesky teaser (a bsky.app permalink).
   def bluesky_url
     socials_url_for(platform: "bluesky").presence

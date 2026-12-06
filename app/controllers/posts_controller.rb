@@ -3,6 +3,8 @@ class PostsController < Comfy::Blog::PostsController
 
   helper_method :admin_authenticated?
 
+  QUOTATIONS = 8
+
   def index
     @show_other_books = true
     @only_paid_books = true
@@ -58,8 +60,14 @@ class PostsController < Comfy::Blog::PostsController
                 .first
       end.compact || []
 
+    return render(layout: app_layout) unless redesign?
 
-    render layout: app_layout
+    show_nsfw = !@nsfw_options["banish"]
+    @older = @cms_post.prev(nsfw: show_nsfw)
+    @newer = @cms_post.nek(nsfw: show_nsfw)
+    @quotations = SubstackQuotation.for_carousel(QUOTATIONS)
+    @wide_bg = true
+    render "redesign/posts/show", layout: app_layout
 
   rescue ActiveRecord::RecordNotFound
     render cms_page: "/404", status: 404

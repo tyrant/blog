@@ -1,0 +1,36 @@
+<% part_one = BookPart.all.first %>
+<% topics = Tag::PUBLIC_NAMES.reject { banish && _1 == "NSFW" } %>
+<% picks = yearly_posts.reject { banish && _1.nsfw? } %>
+
+<aside class="rd-side" aria-label="More from Mikey">
+  <section class="rd-box">
+    <h2>The novels</h2>
+    <div class="rd-mini">
+      <%= image_tag part_one.cover, alt: "Cover of Part 1: #{part_one.title}", width: 220, height: 351 %>
+      <div>
+        <p><b>Part 1: <%= part_one.title %></b></p>
+        <%= link_to "Read it free", landing_index_path, class: "rd-btn rd-btn--alt" %>
+      </div>
+    </div>
+  </section>
+
+  <section class="rd-box">
+    <h2>Topics</h2>
+    <ul class="rd-chips">
+      <% topics.sort.each do |topic| %>
+        <li><%= link_to topic, comfy_blog_posts_path(category: topic), class: "rd-chip#{" rd-chip--nsfw" if topic == "NSFW"}" %></li>
+      <% end %>
+    </ul>
+  </section>
+
+  <% if picks.any? %>
+    <section class="rd-box">
+      <h2>From the archive</h2>
+      <ol class="rd-picks">
+        <% picks.each do |pick| %>
+          <li><small>Best of <%= pick.published_at.year %></small><%= link_to pick.title, post_path_for(pick) %></li>
+        <% end %>
+      </ol>
+    </section>
+  <% end %>
+</aside>

@@ -20,6 +20,16 @@ module RedesignHelper
     ].compact
   end
 
+  # This post's copies on other platforms, as [platform, url] pairs.
+  def post_copies(post)
+    [["Substack", post.substack_url], ["Patreon", post.patreon_url], ["Medium", post.medium_url]]
+      .select { |_, url| url.present? }
+  end
+
+  def post_path_for(post)
+    public_blog_post_path(year: post.year, month: post.month, slug: post.slug)
+  end
+
   def nsfw_mode(nsfw_options)
     return "hide" if nsfw_options["banish"]
 

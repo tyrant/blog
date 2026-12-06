@@ -1,0 +1,14 @@
+<% copies = post_copies(post) %>
+<% if copies.any? %>
+  <section class="rd-section" aria-labelledby="comments-heading">
+    <div class="rd-wrap rd-comments">
+      <h2 id="comments-heading" class="rd-sec rd-sec--plain">Comments</h2>
+      <p>For now the conversation happens where each copy of this post lives. Comments on this site are on the way.</p>
+      <ul class="rd-comments__links">
+        <% copies.each do |platform, url| %>
+          <li><%= link_to "Comment on #{platform} ↗", url, class: "rd-btn rd-btn--ghost", target: "_blank", rel: "noopener" %></li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+<% end %>

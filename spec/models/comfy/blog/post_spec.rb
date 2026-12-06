@@ -304,6 +304,17 @@ RSpec.describe Comfy::Blog::Post, type: :model do
     end
   end
 
+  describe '#patreon_url' do
+    subject { post.patreon_url }
+
+    it { is_expected.to be_nil }
+
+    context 'with a Patreon url' do
+      before { create :categorization, category: create(:category, label: 'Patreon', site: site), categorized: post, url: 'https://www.patreon.com/posts/x' }
+      it { is_expected.to eq 'https://www.patreon.com/posts/x' }
+    end
+  end
+
   describe '#bluesky_url' do
     subject { post.bluesky_url }
 
