@@ -3,6 +3,7 @@ class ApplicationController < ActionController::Base
   include RedesignPreview
 
   NavItem = Struct.new(:key, :label, :path, :children, :options)
+  SERIES_QUOTATIONS = 6 # on the series page's "What people say"
 
   before_action :unstringly_type_nsfw_cookies
   before_action :instanceify_nsfw_cookies
@@ -49,9 +50,13 @@ class ApplicationController < ActionController::Base
   def render_redesigned_book_page
     @wide_bg = true
     @parts = BookPart.all
-    return render("redesign/books/series") if action_name == "apocalypse"
+    if action_name == "apocalypse"
+      @novel_quotations = SubstackQuotation.for_reviews_page("novels").limit(SERIES_QUOTATIONS)
+      return render("redesign/books/series")
+    end
 
     @part = BookPart.find(action_name)
+    @part_quotations = SubstackQuotation.about_part(@part)
     render "redesign/books/part"
   end
 

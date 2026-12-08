@@ -37,9 +37,13 @@ RSpec.describe 'PagesController', type: :request do
 
   describe 'GET /press' do
     before do
+      SubstackQuotation.create!(quotation: 'Witty, inventive.', platform: 'none', topics: %w[novels], author_name: 'Sarah Jane Barnett',
+                                post_url: 'https://mikeyclarke.co.nz/the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-one-the-knights-of-raw-phwoar')
       admin_headers
       get '/press'
     end
+
+    it { expect(response.body).to include '“Witty, inventive.” <span>· Sarah Jane Barnett</span>' }
 
     it { expect(response.body).to include 'Short bio' }
     it { expect(response.body).to include 'Download the cover (JPG)' }

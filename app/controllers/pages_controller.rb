@@ -9,6 +9,7 @@ class PagesController < ApplicationController
 
   def press
     @parts = BookPart.all
+    @part_quotations = @parts.to_h { |part| [part.key, SubstackQuotation.about_part(part).first] }
   end
 
   def newsletter; end

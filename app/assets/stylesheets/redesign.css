@@ -890,7 +890,7 @@ html.redesign .rd-praise {
 
 html.redesign .rd-praise blockquote { margin: 0; font-size: 1.1rem; font-weight: 600; }
 html.redesign .rd-praise blockquote p { margin: 0; }
-html.redesign .rd-praise figcaption { margin-top: 0.5rem; font-weight: 800; }
+html.redesign .rd-praise figcaption .rd-byline { margin-top: 0.6rem; }
 html.redesign .rd-praise a { color: inherit; }
 
 html.redesign .rd-story .rd-prose { max-inline-size: 46rem; }
@@ -943,8 +943,6 @@ html.redesign .rd-praise-grid li {
 
 html.redesign .rd-praise-grid blockquote { margin: 0; font-size: 1.05rem; font-weight: 600; }
 html.redesign .rd-praise-grid blockquote p { margin: 0; }
-html.redesign .rd-praise-grid__part { margin: 0.6rem 0 0; color: var(--rd-muted); font-size: 0.85rem; font-weight: 700; }
-html.redesign .rd-praise-grid__part a { color: var(--rd-red); }
 
 /* Archive */
 html.redesign .rd-archive__head p { margin: -0.6rem 0 0; color: var(--rd-muted); font-size: 1.05rem; }

@@ -32,6 +32,12 @@ RSpec.describe QuotationBylineComponent, type: :component do
     it { expect(page).to have_link 'Sarah Jane Barnett', href: 'https://sarahjanebarnett.net/' }
     it { expect(page).to have_link 'Part 1: The Knights of Raw Phwoar', href: 'https://mikeyclarke.co.nz/part-1' }
     it { expect(page).to have_css 'img.rd-avatar[src="https://images.squarespace-cdn.com/x/SJB.jpg?format=100w"]' }
+
+    context 'without the source' do
+      before { render_inline described_class.new(quotation: quotation, source: false) }
+
+      it { expect(page).to have_no_css '.rd-byline__source' }
+    end
   end
 
   context 'with a named author without a photo' do

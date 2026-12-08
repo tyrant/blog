@@ -292,6 +292,22 @@ RSpec.describe SubstackQuotation do
     it { expect(described_class.for_reviews_page('novels').map(&:quotation)).to eq ['On a novel', 'On both'] }
   end
 
+  describe '.about_part' do
+    subject(:texts) { described_class.about_part(BookPart.find('superb')).map(&:quotation) }
+
+    let(:part_two) { '/the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-two-the-soviet-sluts-superb' }
+
+    before do
+      described_class.create!(quotation: 'Full link', platform: 'none', topics: %w[novels], post_url: "https://mikeyclarke.co.nz#{part_two}")
+      described_class.create!(quotation: 'Trailing slash', platform: 'none', topics: %w[novels], post_url: "http://localhost:3000#{part_two}/")
+      described_class.create!(quotation: 'Not tagged novels', platform: 'none', topics: %w[advice], post_url: "https://mikeyclarke.co.nz#{part_two}")
+      described_class.create!(quotation: 'Another part', platform: 'none', topics: %w[novels], post_url: "https://mikeyclarke.co.nz#{part_two.sub('two-the-soviet-sluts-superb', 'one-the-knights-of-raw-phwoar')}")
+    end
+
+    it { expect(texts).to eq ['Full link', 'Trailing slash'] }
+    it { expect(described_class.about_part(BookPart.all.last)).to be_empty }
+  end
+
   describe '.sample_excluding' do
     def quote(text, post_url, author: create(:substack_user))
       described_class.create!(quotation: text, comment_url: "https://x/comment/#{text.parameterize}",

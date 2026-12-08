@@ -1,6 +1,6 @@
-<% if part.praise %>
+<% quotations.each do |quotation| %>
   <figure class="rd-praise">
-    <blockquote><p>“<%= part.praise %>”</p></blockquote>
-    <figcaption><%= link_to BookPart::PRAISE_BY[:name], BookPart::PRAISE_BY[:url], target: "_blank", rel: "noopener" %></figcaption>
+    <blockquote><p>“<%= quotation.quotation.to_s.squish %>”</p></blockquote>
+    <figcaption><%= render QuotationBylineComponent.new(quotation: quotation, source: false) %></figcaption>
   </figure>
 <% end %>

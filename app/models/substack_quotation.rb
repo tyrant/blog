@@ -141,6 +141,15 @@ class SubstackQuotation < ApplicationRecord
       .includes(:substack_user).by_position.limit(REVIEWS_PAGE_LIMIT)
   end
 
+  # Quotations about one part of the novel: tagged novels, and linking to its
+  # page under "Its link" in the admin form.
+  def self.about_part(part)
+    return none unless part.path
+
+    about("novels").includes(:substack_user).by_position
+      .where("rtrim(regexp_replace(substack_quotations.post_url, '^https?://[^/]+', ''), '/') = :path", path: part.path.chomp("/"))
+  end
+
   # Fill post + author metadata from the comment's Substack data. Invoked by the
   # admin form on create — the user supplies only the comment URL and the blurb.
   def populate_from_substack!(client: nil)

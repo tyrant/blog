@@ -7,13 +7,19 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
   let!(:layout) { create :layout, site: site }
   let(:series) { '/the-sex-commandos-thwart-the-third-vaginal-apocalypse' }
 
-  before { admin_headers }
+  before do
+    admin_headers
+    SubstackQuotation.create!(quotation: 'A total blast to read!', platform: 'none', topics: %w[novels],
+                              author_name: 'Sarah Jane Barnett', post_title: 'Part 2: The Soviet Sluts Superb',
+                              post_url: "https://mikeyclarke.co.nz#{series}/part-two-the-soviet-sluts-superb/")
+  end
 
   describe 'the series page' do
     before { get series }
 
     it { expect(response.body).to include 'rd-parts' }
     it { expect(response.body).to include 'What people say' }
+    it { expect(response.body).to include 'A total blast to read!' }
   end
 
   describe 'a part waiting to go back into stores' do
@@ -23,6 +29,7 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
     it { expect(response.body).to include 'Back in stores soon' }
     it { expect(response.body).to include 'Tell me when it’s back' }
     it { expect(response.body).to include 'Charlie instead falls in love' }
+    it { expect(response.body).to include 'A total blast to read!' }
     it { expect(response.body).to_not include 'B0CNXPRP6R' }
   end
 
@@ -30,6 +37,7 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
     before { get "#{series}/part-one-the-knights-of-raw-phwoar" }
 
     it { expect(response.body).to include 'Read it free' }
+    it { expect(response.body).to_not include 'A total blast to read!' }
     it { expect(response.body).to_not include 'Tell me when it’s back' }
   end
 

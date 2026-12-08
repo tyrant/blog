@@ -1,10 +1,8 @@
 <ul class="rd-praise-grid">
-  <% parts.select(&:praise).each do |part| %>
+  <% quotations.each do |quotation| %>
     <li>
-      <blockquote><p>“<%= part.praise %>”</p></blockquote>
-      <p class="rd-praise-grid__part">
-        <%= BookPart::PRAISE_BY[:name] %> on Part <%= part.number %>: <%= link_to part.title, public_send(part.route) %>
-      </p>
+      <blockquote><p>“<%= quotation.quotation.to_s.squish %>”</p></blockquote>
+      <%= render QuotationBylineComponent.new(quotation: quotation) %>
     </li>
   <% end %>
 </ul>

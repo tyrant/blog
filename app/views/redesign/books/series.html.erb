@@ -15,11 +15,13 @@
   </div>
 </section>
 
-<section class="rd-qband" aria-labelledby="praise-heading">
-  <div class="rd-wrap">
-    <h2 id="praise-heading" class="rd-praise-grid__title">What people say</h2>
-    <%= render "redesign/books/praise_grid", parts: @parts %>
-  </div>
-</section>
+<% if @novel_quotations.any? %>
+  <section class="rd-qband" aria-labelledby="praise-heading">
+    <div class="rd-wrap">
+      <h2 id="praise-heading" class="rd-praise-grid__title">What people say</h2>
+      <%= render "redesign/books/praise_grid", quotations: @novel_quotations %>
+    </div>
+  </section>
+<% end %>
 
 <%= render "redesign/subscribe_band" %>

@@ -36,7 +36,9 @@
               <dt>Status</dt><dd><%= part.status %></dd>
             </dl>
             <p><%= part.pitch %></p>
-            <% if part.praise %><p class="rd-kit__praise">“<%= part.praise %>” <span>· <%= BookPart::PRAISE_BY[:name] %></span></p><% end %>
+            <% if (praise = @part_quotations[part.key]) %>
+              <p class="rd-kit__praise">“<%= praise.quotation.to_s.squish %>” <span>· <%= praise.author_display_name || "A reader" %></span></p>
+            <% end %>
             <% if part.cover_large %>
               <%= link_to "Download the cover (JPG)", image_path(part.cover_large), download: "#{part.key}-cover.jpg", class: "rd-btn rd-btn--ghost" %>
             <% end %>
