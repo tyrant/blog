@@ -26,7 +26,7 @@ RSpec.describe PostRowComponent, type: :component do
   context 'with a public topic and a private tag' do
     let(:tags) { %w[Whimsy cats] }
 
-    it { expect(page).to have_css '.rd-chip', text: 'Whimsy' }
+    it { expect(page).to have_link 'Whimsy', href: '/blog?category=Whimsy', class: 'rd-chip' }
     it { expect(page).to have_no_css '.rd-chip', text: 'cats' }
   end
 
@@ -34,7 +34,7 @@ RSpec.describe PostRowComponent, type: :component do
     let(:tags) { %w[NSFW] }
 
     it { expect(page).to have_css '.rd-row__pic.rd-nsfw' }
-    it { expect(page).to have_css '.rd-chip--nsfw', text: 'NSFW' }
+    it { expect(page).to have_link 'NSFW', href: '/blog?category=NSFW', class: 'rd-chip--nsfw' }
   end
 
   context 'when NSFW and showing' do

@@ -18,7 +18,7 @@
     <h2>Topics</h2>
     <ul class="rd-chips">
       <% topics.sort.each do |topic| %>
-        <li><%= link_to topic, comfy_blog_posts_path(category: topic), class: "rd-chip#{" rd-chip--nsfw" if topic == "NSFW"}" %></li>
+        <li><%= link_to topic, blog_path(category: topic), class: "rd-chip#{" rd-chip--nsfw" if topic == "NSFW"}" %></li>
       <% end %>
     </ul>
   </section>

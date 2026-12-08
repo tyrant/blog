@@ -461,6 +461,11 @@ html.redesign .rd-chip {
 
 html.redesign .rd-chip--nsfw { background: var(--rd-ink); color: var(--rd-paper); }
 
+/* Tag chips link to the blog page; they sit above a card-wide post link. */
+html.redesign a.rd-chip { position: relative; z-index: 2; text-decoration: none; }
+html.redesign a.rd-chip:hover { box-shadow: inset 0 0 0 2px currentColor; }
+html.redesign a.rd-chip:focus-visible { outline: 3px solid var(--rd-ink); outline-offset: 2px; }
+
 html.redesign .rd-nsfw img { filter: blur(16px) saturate(0.6); transform: scale(1.15); transition: filter 0.3s, transform 0.3s; }
 html.redesign .rd-lead:hover .rd-nsfw img,
 html.redesign .rd-row:hover .rd-nsfw img { filter: none; transform: none; }
@@ -520,30 +525,28 @@ html.redesign .rd-rows--two { grid-template-columns: 1fr 1fr; }
 
 html.redesign .rd-row {
   display: grid;
-  grid-template-columns: 1fr 6.75rem;
-  gap: 1rem;
-  align-items: start;
-  padding: 0.9rem 0.9rem 0.9rem 1.1rem;
+  grid-template-columns: 1fr 7.5rem;
+  align-items: stretch;
+  padding: 0;
   box-shadow: var(--rd-shadow-sm);
 }
 
 html.redesign .rd-rows > .rd-row:nth-child(odd) { rotate: -0.5deg; }
 html.redesign .rd-rows > .rd-row:nth-child(even) { rotate: 0.5deg; }
 
-html.redesign .rd-row__text { display: grid; gap: 0.45rem; }
+html.redesign .rd-row__text { display: grid; gap: 0.45rem; align-content: start; padding: 0.9rem 1rem 0.95rem 1.1rem; }
 html.redesign .rd-row__date { margin: 0; color: var(--rd-muted); font: 800 0.76rem var(--rd-body); letter-spacing: 0.05em; text-transform: uppercase; }
 html.redesign .rd-row__title { margin: 0; font: 1.18rem/1.15 var(--rd-head); overflow-wrap: anywhere; }
 
+/* The thumbnail runs to the card edge, like the novel cards. */
 html.redesign .rd-row__pic {
   position: relative;
-  inline-size: 6.75rem;
-  block-size: 6.75rem;
+  min-block-size: 7.5rem;
   overflow: hidden;
-  border: 2px solid var(--rd-line);
-  border-radius: calc(var(--rd-r) - 8px);
+  border-left: var(--rd-bw) solid var(--rd-line);
 }
 
-html.redesign .rd-row__pic img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+html.redesign .rd-row__pic img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 
 html.redesign .rd-band {
   background: var(--rd-teal) radial-gradient(rgb(255 210 31 / 0.08) 2px, transparent 2.5px) 0 0 / 18px 18px;
@@ -641,7 +644,7 @@ html.redesign .rd-quotes__nav .rd-icon { border-color: var(--rd-line); color: va
   html.redesign .rd-rows > .rd-row { rotate: 0deg; }
   html.redesign .rd-row__text { padding: 1rem 1.1rem 1.15rem; }
   html.redesign .rd-row__title { font-size: 1.3rem; }
-  html.redesign .rd-row__pic { order: -1; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; border: 0; border-bottom: var(--rd-bw) solid var(--rd-line); border-radius: 0; }
+  html.redesign .rd-row__pic { order: -1; inline-size: 100%; aspect-ratio: 16 / 9; border: 0; border-bottom: var(--rd-bw) solid var(--rd-line); }
   html.redesign .rd-band__inner { gap: 1.1rem; padding-block: 2rem; }
   html.redesign .rd-band__title { font-size: 1.9rem; }
   html.redesign .rd-band__form { flex-direction: column; }
@@ -1011,6 +1014,7 @@ html.redesign .rd-pager__gap { display: grid; place-items: center; min-inline-si
 }
 
 html.redesign .rd-pager a { white-space: nowrap; }
+html.redesign .rd-pager a.rd-pager__step { display: inline-flex; align-items: center; gap: 0.35rem; padding-inline: 1rem; }
 
 /* New pages: About, press kit, newsletter, reviews, FAQ, contact */
 html.redesign .rd-page { max-inline-size: 62rem; }
