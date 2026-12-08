@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_09_000002) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_09_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -109,7 +109,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_09_000002) do
     t.text "scratchpad"
     t.integer "substack_likes"
     t.string "substack_audience", default: "everyone", null: false
+    t.virtual "search_vector", type: :tsvector, as: "(setweight(to_tsvector('english'::regconfig, (COALESCE(title, ''::character varying))::text), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, regexp_replace(regexp_replace(regexp_replace(COALESCE(content_cache, ''::text), '<hr[^>]*paywall.*'::text, ''::text, 'i'::text), '<[^>]+>'::text, ' '::text, 'g'::text), '&[#a-zA-Z0-9]+;'::text, ' '::text, 'g'::text)), 'B'::\"char\"))", stored: true
     t.index ["created_at"], name: "index_comfy_blog_posts_on_created_at"
+    t.index ["search_vector"], name: "index_comfy_blog_posts_on_search_vector", using: :gin
     t.index ["site_id", "is_published"], name: "index_comfy_blog_posts_on_site_id_and_is_published"
     t.index ["year", "month", "slug"], name: "index_comfy_blog_posts_on_year_and_month_and_slug"
   end

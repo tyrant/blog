@@ -50,6 +50,15 @@ class Comfy::Blog::Post < ActiveRecord::Base
   scope :title_matching, ->(query) {
     where("title ILIKE ?", "%#{sanitize_sql_like(query)}%") if query.present?
   }
+  # Words in the title or the free part of the text, matched by their stems
+  # ("advising" finds "advice"); "quoted phrases" and -exclusions work too.
+  # Titles still match part of a word, as the title-only search did.
+  scope :text_matching, ->(query) {
+    if query.present?
+      where("comfy_blog_posts.search_vector @@ websearch_to_tsquery('english', :query) " \
+            "OR comfy_blog_posts.title ILIKE :fragment", query: query, fragment: "%#{sanitize_sql_like(query)}%")
+    end
+  }
 
   # -- Callbacks ---------------------------------------------------------------
   before_validation :set_slug,

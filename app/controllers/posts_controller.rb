@@ -6,7 +6,7 @@ class PostsController < Comfy::Blog::PostsController
   QUOTATIONS = 8
 
   def index
-    return redesign_index if redesign? && request.format.html?
+    return redesign_index if redesign? && !request.format.rss?
 
     @show_other_books = true
     @only_paid_books = true
@@ -99,7 +99,7 @@ class PostsController < Comfy::Blog::PostsController
     @category = params[:category].presence
     scope = @cms_site.blog_posts.published.nsfw_banished(@nsfw_options["banish"])
     scope = scope.for_tag(@category) if @category
-    scope = scope.title_matching(@query)
+    scope = scope.text_matching(@query)
     @blog_posts = scope.includes(:tags).order(published_at: :desc)
                        .page(params[:page]).per(ComfyBlog.config.posts_per_page)
     @wide_bg = true

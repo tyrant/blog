@@ -6,7 +6,7 @@
   <div class="rd-wrap">
     <header class="rd-archive__head">
       <h1 class="rd-sec"><%= @category || "The blog" %></h1>
-      <p>Every post, newest first. Narrow it down by topic, or search the titles.</p>
+      <p>Every post, newest first. Narrow it down by topic, or search them.</p>
     </header>
 
     <div class="rd-archive__tools">
@@ -20,7 +20,7 @@
       <%= form_with url: comfy_blog_posts_path, method: :get, local: true, class: "rd-search", role: "search" do %>
         <%= hidden_field_tag :category, @category if @category %>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-        <%= search_field_tag :q, @query, placeholder: "Search titles", aria: { label: "Search post titles" } %>
+        <%= search_field_tag :q, @query, placeholder: "Search posts", aria: { label: "Search posts" } %>
         <button type="submit" class="rd-btn">Search</button>
       <% end %>
     </div>

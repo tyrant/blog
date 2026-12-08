@@ -29,6 +29,19 @@ RSpec.describe 'The blog archive in the redesign preview', type: :request do
     it { expect(response.body).to include '1–3 of 3 posts' }
   end
 
+  context 'asked for any format, as link previewers and some crawlers do' do
+    before { get '/blog', headers: { 'Accept' => '*/*' } }
+
+    it { expect(response.body).to include 'rd-archive' }
+  end
+
+  context 'as the RSS feed' do
+    before { get '/blog.rss' }
+
+    it { expect(response.media_type).to eq 'application/rss+xml' }
+    it { expect(response.body).to include '<title>All about cats</title>' }
+  end
+
   context 'with a topic' do
     before { get '/blog', params: { category: 'Whimsy' } }
 
@@ -41,6 +54,16 @@ RSpec.describe 'The blog archive in the redesign preview', type: :request do
 
     it { expect(response.body).to include 'All about dogs' }
     it { expect(response.body).to_not include 'All about cats' }
+  end
+
+  context 'with a search for words in the text' do
+    before do
+      cat_post.update_column(:content_cache, '<p>Whiskers and purring.</p>')
+      get '/blog', params: { q: 'whisker' }
+    end
+
+    it { expect(response.body).to include 'All about cats' }
+    it { expect(response.body).to_not include 'All about dogs' }
   end
 
   context 'with a search that matches nothing' do

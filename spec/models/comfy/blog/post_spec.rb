@@ -114,6 +114,30 @@ RSpec.describe Comfy::Blog::Post, type: :model do
         expect(Comfy::Blog::Post.title_matching('%')).to_not include match
       end
     end
+
+    describe '.text_matching' do
+      subject(:found) { ->(query) { Comfy::Blog::Post.text_matching(query).to_a } }
+
+      let!(:lemons) { create :post, site: site, layout: layout, custom_title: 'How to sup sweet lemonade' }
+      let!(:salt) { create :post, site: site, layout: layout, custom_title: 'On molten salt' }
+
+      before do
+        # Set as the CMS does, with update_column; Postgres keeps the search column current regardless.
+        lemons.update_column(:content_cache, '<p>Squeeze the <em>bitchy</em> lemons &amp; advise your enemies.</p>')
+        salt.update_column(:content_cache, '<p>Free salty bit.</p><div><hr class="paywall"></div><p>Secret volcano recipe.</p>')
+      end
+
+      it { expect(found.call('lemonade')).to eq [lemons] }
+      it { expect(found.call('squeeze')).to eq [lemons] }
+      it('matches other forms of a word') { expect(found.call('advising enemy')).to eq [lemons] }
+      it('matches a phrase') { expect(found.call('"bitchy lemons"')).to eq [lemons] }
+      it('leaves out an excluded word') { expect(found.call('lemons -squeeze')).to be_empty }
+      it('still matches part of a title word') { expect(found.call('molt')).to eq [salt] }
+      it('matches the free part') { expect(found.call('salty')).to eq [salt] }
+      it('never matches the paid part') { expect(found.call('volcano')).to be_empty }
+      it('ignores markup') { expect(found.call('paywall')).to be_empty }
+      it { expect(Comfy::Blog::Post.text_matching('')).to include(lemons, salt) }
+    end
   end
 
   describe '#url' do
