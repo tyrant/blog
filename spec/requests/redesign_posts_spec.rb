@@ -41,6 +41,7 @@ RSpec.describe 'Post pages in the redesign preview', type: :request do
     it { expect(response.body).to include 'Free bit.' }
     it { expect(response.body).to include 'Get the next one by email' }
     it { expect(response.body).to include 'An older post' }
+    it { expect(response.body).to match(%r{<a class="rd-postnav__link"[^>]*>\s*<span class="rd-thumb">}) }
     it { expect(response.body).to include 'Nothing newer yet' }
     it { expect(response.body).to include 'Comment on Substack' }
     it { expect(response.body).to include 'Read it free' }

@@ -28,7 +28,12 @@
       <h2>From the archive</h2>
       <ol class="rd-picks">
         <% picks.each do |pick| %>
-          <li><small>Best of <%= pick.published_at.year %></small><%= link_to pick.title, post_path_for(pick) %></li>
+          <li>
+            <%= link_to post_path_for(pick) do %>
+              <%= render PostThumbComponent.new(post: pick, nsfw_mode: nsfw_mode(@nsfw_options)) %>
+              <span><small>Best of <%= pick.published_at.year %></small><%= pick.title %></span>
+            <% end %>
+          </li>
         <% end %>
       </ol>
     </section>

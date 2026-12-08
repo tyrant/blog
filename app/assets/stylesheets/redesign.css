@@ -468,7 +468,8 @@ html.redesign a.rd-chip:focus-visible { outline: 3px solid var(--rd-ink); outlin
 
 html.redesign .rd-nsfw img { filter: blur(16px) saturate(0.6); transform: scale(1.15); transition: filter 0.3s, transform 0.3s; }
 html.redesign .rd-lead:hover .rd-nsfw img,
-html.redesign .rd-row:hover .rd-nsfw img { filter: none; transform: none; }
+html.redesign .rd-row:hover .rd-nsfw img,
+html.redesign a:hover > .rd-thumb.rd-nsfw img { filter: none; transform: none; }
 
 html.redesign .rd-nsfw__label {
   position: absolute;
@@ -483,7 +484,12 @@ html.redesign .rd-nsfw__label {
 }
 
 html.redesign .rd-lead:hover .rd-nsfw__label,
-html.redesign .rd-row:hover .rd-nsfw__label { display: none; }
+html.redesign .rd-row:hover .rd-nsfw__label,
+html.redesign a:hover > .rd-thumb .rd-nsfw__label { display: none; }
+
+/* A small thumbnail needs a lighter blur: the feed's 16px averages it to a blank. */
+html.redesign .rd-thumb.rd-nsfw img { filter: blur(5px) saturate(0.6); transform: scale(1.25); }
+html.redesign .rd-thumb .rd-nsfw__label { font-size: 0.55rem; letter-spacing: 0.04em; }
 
 html.redesign .rd-mag { display: grid; grid-template-columns: 7fr 5fr; gap: 1.75rem; align-items: start; }
 
@@ -687,6 +693,12 @@ html.redesign .rd-prose :where(h2, h3) { font-family: var(--rd-head); font-weigh
 html.redesign .rd-prose :where(h2 a, h3 a) { color: inherit; }
 html.redesign .rd-prose img { border-radius: 12px; }
 
+/* An image's caption, as Substack and Medium set them: small, centred, just under it. */
+html.redesign .rd-prose p:has(+ p.caption) { margin-bottom: 0; }
+html.redesign .rd-prose p:has(+ p.caption) img { display: block; margin-inline: auto; margin-bottom: 0; }
+html.redesign .rd-prose p.caption,
+html.redesign .rd-prose figcaption { margin-top: 0.9rem; color: var(--rd-muted); font-size: 0.86rem; line-height: 1.45; text-align: center; }
+
 html.redesign .rd-prose > p:first-child img {
   inline-size: 100%;
   margin-top: 0;
@@ -760,6 +772,21 @@ html.redesign .rd-postnav__link {
 }
 
 html.redesign .rd-postnav__link--newer { text-align: right; }
+
+/* Post thumbnails beside a link: the older/newer links and the archive picks. */
+html.redesign .rd-thumb {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 4.25rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid var(--rd-line);
+  border-radius: 10px;
+}
+html.redesign .rd-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+html.redesign a.rd-postnav__link { display: flex; align-items: center; gap: 0.9rem; }
+html.redesign a.rd-postnav__link--newer { flex-direction: row-reverse; }
 html.redesign .rd-postnav__none { color: var(--rd-muted); box-shadow: none; border-style: dashed; }
 
 html.redesign .rd-postnav__link small {
@@ -790,7 +817,8 @@ html.redesign .rd-mini p { margin: 0 0 0.5rem; font-size: 0.95rem; line-height: 
 html.redesign .rd-mini .rd-btn { padding: 0.45rem 0.8rem; font-size: 0.85rem; }
 
 html.redesign .rd-picks { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
-html.redesign .rd-picks a { color: var(--rd-ink); font-weight: 700; font-size: 0.9rem; line-height: 1.3; text-decoration: none; }
+html.redesign .rd-picks a { display: flex; align-items: center; gap: 0.7rem; color: var(--rd-ink); font-weight: 700; font-size: 0.9rem; line-height: 1.3; text-decoration: none; }
+html.redesign .rd-picks .rd-thumb { inline-size: 3.25rem; border-radius: 8px; }
 html.redesign .rd-picks a:hover { text-decoration: underline; }
 html.redesign .rd-picks small { display: block; color: var(--rd-muted); font: 800 0.7rem var(--rd-body); letter-spacing: 0.07em; text-transform: uppercase; }
 
@@ -820,6 +848,7 @@ html.redesign .rd-comments__links { display: flex; flex-wrap: wrap; gap: 0.75rem
   html.redesign .rd-post__title { font-size: 2rem; }
   html.redesign .rd-postnav { grid-template-columns: 1fr; }
   html.redesign .rd-postnav__link--newer { text-align: left; }
+  html.redesign a.rd-postnav__link--newer { flex-direction: row; }
   html.redesign .rd-endbox__title,
   html.redesign .rd-unlock__title { font-size: 1.5rem; }
 }

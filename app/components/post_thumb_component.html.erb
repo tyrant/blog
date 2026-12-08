@@ -1,0 +1,5 @@
+<% width, height = Comfy::Blog::Post::ROW_IMAGE_SIZE %>
+<span class="rd-thumb<%= " rd-nsfw" if blurred? %>">
+  <%= image_tag image_url(width, height), alt: "", loading: "lazy", width: width, height: height %>
+  <% if blurred? %><span class="rd-nsfw__label" aria-hidden="true">NSFW</span><% end %>
+</span>
