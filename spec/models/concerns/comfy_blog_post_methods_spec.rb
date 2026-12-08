@@ -304,6 +304,7 @@ describe ComfyBlogPostMethods do
 
       it { expect(variant).to be_present }
       it { expect(variant.blob).to eq blob }
+      it { expect(variant.variation.transformations).to include(resize_to_fill: [100, 100], format: :webp) }
     end
 
     context 'with Rails 6 signed URL (invalid signature in Rails 8)' do
@@ -325,6 +326,49 @@ describe ComfyBlogPostMethods do
       let(:url) { 'http://example.com/not-activestorage/invalid/image.jpg' }
 
       it { expect(Comfy::Blog::Post.resized_blob_variant_from(url, x: 100, y: 100)).to be_nil }
+    end
+  end
+
+  describe '#process_thumbnails' do
+    let!(:post) { create :post, site: site, layout: layout, content_cache: nil }
+    let(:variant) { instance_double(ActiveStorage::VariantWithRecord, processed: nil) }
+
+    before { allow(Comfy::Blog::Post).to receive(:resized_blob_variant_from).and_return(variant) }
+
+    context 'with an ActiveStorage image' do
+      before do
+        post.update_column(:content_cache, '<img src="http://localhost:3000/rails/active_storage/blobs/redirect/abc/image.jpg">')
+        post.process_thumbnails
+      end
+
+      it { expect(variant).to have_received(:processed).twice }
+
+      it 'makes the lead and row sizes' do
+        Comfy::Blog::Post::CARD_IMAGE_SIZES.each do |x, y|
+          expect(Comfy::Blog::Post).to have_received(:resized_blob_variant_from).with(anything, x: x, y: y)
+        end
+      end
+    end
+
+    context 'with an external image' do
+      before do
+        post.update_column(:content_cache, '<img src="https://example.com/photo.jpg">')
+        post.process_thumbnails
+      end
+
+      it { expect(Comfy::Blog::Post).not_to have_received(:resized_blob_variant_from) }
+    end
+  end
+
+  describe 'saving' do
+    let!(:post) { create :post, site: site, layout: layout }
+
+    it 'queues the thumbnails for a published post' do
+      expect { post.update!(is_published: true, title: 'New title') }.to have_enqueued_job(PostThumbnailsJob).with(post.id)
+    end
+
+    it 'skips an unpublished post' do
+      expect { post.update!(is_published: false, title: 'New title') }.not_to have_enqueued_job(PostThumbnailsJob)
     end
   end
 end

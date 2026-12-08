@@ -106,7 +106,19 @@ module ComfyBlogPostMethods
       end
       
       return nil unless blob
-      blob.variant(resize_to_fill: [x, y])
+      # WebP whatever the original: a PNG original made ~500 KB thumbnails.
+      blob.variant(resize_to_fill: [x, y], format: :webp, saver: { quality: 80 })
+    end
+
+    # Makes the post cards' thumbnails now, so the first visitor to see them
+    # doesn't wait while they're cut from the original on S3.
+    def process_thumbnails
+      src = first_img_src
+      return unless src && Comfy::Blog::Post.active_storage_url?(src)
+
+      Comfy::Blog::Post::CARD_IMAGE_SIZES.each do |x, y|
+        Comfy::Blog::Post.resized_blob_variant_from(src, x: x, y: y)&.processed
+      end
     end
 
     # We would like the URL of this post's content's first banner/hero/whatever 

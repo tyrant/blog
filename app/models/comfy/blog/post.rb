@@ -2,6 +2,11 @@
 
 class Comfy::Blog::Post < ActiveRecord::Base
 
+  # Post card thumbnails as [width, height]: the lead post's and the post rows'.
+  LEAD_IMAGE_SIZE = [1100, 620].freeze
+  ROW_IMAGE_SIZE = [512, 512].freeze
+  CARD_IMAGE_SIZES = [LEAD_IMAGE_SIZE, ROW_IMAGE_SIZE].freeze
+
   self.table_name = "comfy_blog_posts"
 
   # Substack audience the post mirrors to (the draft's `audience` field). Labels
@@ -50,6 +55,8 @@ class Comfy::Blog::Post < ActiveRecord::Base
   before_validation :set_slug,
                     :set_published_at,
                     :set_date
+
+  after_commit :queue_thumbnails, on: %i[create update], if: :is_published?
 
   # -- Instance Mathods --------------------------------------------------------
   def url(relative: false)
@@ -120,6 +127,10 @@ class Comfy::Blog::Post < ActiveRecord::Base
   end
 
 protected
+
+  def queue_thumbnails
+    PostThumbnailsJob.perform_later(id)
+  end
 
   def set_slug
     self.slug ||= title.to_s.parameterize

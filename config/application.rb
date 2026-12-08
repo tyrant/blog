@@ -33,5 +33,8 @@ module Blog
     
     # In an initializer or environment file (e.g., config/initializers/active_storage_digest.rb)
     config.active_storage.variant_integrity_check = false
+    # How long a browser may reuse an image redirect (and its signed S3 link) before
+    # asking again; the default 5 minutes made return visits re-fetch every image.
+    config.active_storage.service_urls_expire_in = 1.day
   end
 end
