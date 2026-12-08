@@ -24,10 +24,11 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
   end
 
   def create
-    quotation = SubstackQuotation.new(quotation: params[:quotation], comment_url: params[:comment_url])
-    quotation.populate_from_substack!
+    quotation = SubstackQuotation.new(typed_attributes)
+    quotation.on_substack? ? quotation.populate_from_substack! : quotation.assign_attributes(about_attributes)
     quotation.save!
-    flash[:success] = "Saved quotation#{quotation.substack_user&.name ? " by #{quotation.substack_user.name}" : ""}."
+    QuotationAuthorPhotosJob.perform_later if quotation.substack_user && quotation.substack_user.photo_url.nil?
+    flash[:success] = "Saved quotation#{(name = quotation.author_display_name) ? " by #{name}" : ""}."
     # New quotations append to the end — show the page it landed on.
     params[:page] = list_page_for(quotation)
   rescue => e
@@ -38,12 +39,14 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
 
   def update
     quotation = SubstackQuotation.find(params[:id])
-    comment_changed = quotation.comment_url != params[:comment_url]
-    quotation.assign_attributes(quotation: params[:quotation], comment_url: params[:comment_url])
+    comment_changed = quotation.comment_url.to_s != params[:comment_url].to_s
+    quotation.assign_attributes(typed_attributes)
     quotation.previewable = params[:previewable].present?
     # The form sends "0" when unticked, so an absent field (a form from before it existed) changes nothing.
     quotation.share = params[:share] == "1" if params.key?(:share)
-    if comment_changed
+    if !quotation.on_substack?
+      quotation.assign_attributes(about_attributes)
+    elsif comment_changed
       # A new comment re-resolves post and author from the comment itself.
       quotation.populate_from_substack!
     else
@@ -117,6 +120,22 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
   end
 
   private
+
+  # What the form sets directly, whatever the platform. Topics are checkboxes
+  # after a blank hidden field, so unticking them all still sends the key.
+  def typed_attributes
+    attrs = { quotation: params[:quotation], comment_url: params[:comment_url].presence }
+    attrs[:platform] = params[:platform] if params.key?(:platform)
+    attrs[:topics] = Array(params[:topics]) if params.key?(:topics)
+    %i[author_name author_url author_image_url].each { |key| attrs[key] = params[key].presence if params.key?(key) }
+    attrs
+  end
+
+  # A quotation from outside Substack says what it's about by hand: the post
+  # fields a Substack one reads from Substack.
+  def about_attributes
+    { post_title: params[:about_title].presence, post_url: params[:about_url].presence, post_image_url: nil, post_id: nil }
+  end
 
   def load_quotations
     @page_size  = SubstackSyncConfig.instance.reviews_page_size

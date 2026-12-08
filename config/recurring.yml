@@ -22,6 +22,9 @@ production:
   rotate_substack_quotations:
     class: RotateSubstackQuotationsJob
     schedule: every day at 6am
+  quotation_author_photos:
+    class: QuotationAuthorPhotosJob
+    schedule: every hour at minute 41
   refresh_substack_favourites:
     class: RefreshSubstackFavouritesJob
     schedule: every day at 7am

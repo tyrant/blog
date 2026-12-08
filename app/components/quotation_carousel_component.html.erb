@@ -5,10 +5,7 @@
       <li class="rd-quote">
         <figure>
           <blockquote><p><%= text(quotation) %></p></blockquote>
-          <figcaption>
-            <%= author(quotation) %>
-            <span>on Substack</span>
-          </figcaption>
+          <figcaption><%= render QuotationBylineComponent.new(quotation: quotation) %></figcaption>
         </figure>
       </li>
     <% end %>

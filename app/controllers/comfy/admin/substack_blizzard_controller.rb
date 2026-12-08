@@ -110,7 +110,7 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
   # would fire it, for the local preview task to post-and-inspect. Nothing is claimed.
   def quotation_preview
     quotation = params[:id].present? ? SubstackQuotation.find(params[:id]) :
-      SubstackQuotation.shareable.order(Arel.sql("RANDOM()")).first
+      SubstackQuotation.on_substack.shareable.order(Arel.sql("RANDOM()")).first
     render json: (quotation && {
       "text"      => quotation.quotation,
       "post_url"  => quotation.post_url,

@@ -164,6 +164,47 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
     end
   end
 
+  describe 'POST create without Substack' do
+    before do
+      allow(Substack::QuotationResolver).to receive(:execute)
+      post comfy_admin_quotations_path, headers: admin_headers, params: {
+        platform: 'none', quotation: 'Witty, inventive.', comment_url: '', topics: ['', 'novels'],
+        author_name: 'Sarah Jane Barnett', author_url: 'https://sarahjanebarnett.net/', author_image_url: '',
+        about_title: 'Part 1: The Knights of Raw Phwoar', about_url: 'https://mikeyclarke.co.nz/part-1'
+      }
+    end
+
+    let(:quotation) { SubstackQuotation.last }
+
+    it { expect(quotation.platform).to eq 'none' }
+    it { expect(quotation.topics).to eq ['novels'] }
+    it { expect(quotation.author_name).to eq 'Sarah Jane Barnett' }
+    it { expect(quotation.post_title).to eq 'Part 1: The Knights of Raw Phwoar' }
+    it { expect(quotation.post_url).to eq 'https://mikeyclarke.co.nz/part-1' }
+    it { expect(Substack::QuotationResolver).not_to have_received(:execute) }
+    it { expect(flash[:success]).to eq 'Saved quotation by Sarah Jane Barnett.' }
+  end
+
+  describe 'PATCH update topics' do
+    let!(:quotation) do
+      SubstackQuotation.create!(quotation: 'old', comment_url: 'https://x/comment/1', topics: %w[advice])
+    end
+
+    before { allow(Substack::QuotationResolver).to receive(:execute) }
+
+    it 'sets them' do
+      patch comfy_admin_quotation_path(quotation), headers: admin_headers,
+                                                   params: { comment_url: 'https://x/comment/1', quotation: 'old', topics: ['', 'novels', 'advice'] }
+      expect(quotation.reload.topics).to eq %w[novels advice]
+    end
+
+    it 'clears them all' do
+      patch comfy_admin_quotation_path(quotation), headers: admin_headers,
+                                                   params: { comment_url: 'https://x/comment/1', quotation: 'old', topics: [''] }
+      expect(quotation.reload.topics).to eq []
+    end
+  end
+
   describe 'PATCH update' do
     let!(:quotation) do
       SubstackQuotation.create!(quotation: 'old', comment_url: 'https://x/comment/1',

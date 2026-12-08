@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_04_000001) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_09_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -429,7 +429,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_04_000001) do
 
   create_table "substack_quotations", force: :cascade do |t|
     t.text "quotation", null: false
-    t.string "comment_url", null: false
+    t.string "comment_url"
     t.string "post_url"
     t.string "post_title"
     t.datetime "created_at", null: false
@@ -442,6 +442,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_04_000001) do
     t.jsonb "notes", default: [], null: false
     t.bigint "substack_user_id"
     t.boolean "share", default: true, null: false
+    t.string "platform", default: "substack", null: false
+    t.string "topics", default: [], null: false, array: true
+    t.string "author_name"
+    t.string "author_url"
+    t.string "author_image_url"
     t.index ["substack_user_id"], name: "index_substack_quotations_on_substack_user_id"
   end
 
@@ -512,6 +517,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_04_000001) do
     t.datetime "updated_at", null: false
     t.string "pronouns", default: "they/them", null: false
     t.boolean "favourite", default: false, null: false
+    t.string "photo_url"
     t.index "lower((handle)::text)", name: "index_substack_users_on_lower_handle", unique: true, where: "(handle IS NOT NULL)"
     t.index ["favourite"], name: "index_substack_users_on_favourite", where: "favourite"
     t.index ["user_id"], name: "index_substack_users_on_user_id", unique: true, where: "(user_id IS NOT NULL)"

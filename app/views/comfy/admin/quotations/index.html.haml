@@ -4,47 +4,81 @@
 - editing = @quotation.persisted?
 %section.mb-4
   %h5= editing ? "Edit quotation" : "Add a quotation"
-  %p.text-muted.small Paste a Substack comment URL and a blurb from it — the post and commenter are looked up automatically.
+  %p.text-muted.small
+    Substack: paste a comment URL and a blurb from it, and the post and commenter are looked up
+    automatically. Medium and None (a blurb, an email): type the author in. Only Substack quotations
+    go to Substack: its Reviews pages, the quotations on synced posts and Quotation Notes.
   = form_with url: (editing ? comfy_admin_quotation_path(@quotation) : comfy_admin_quotations_path), method: (editing ? :patch : :post) do
     = hidden_field_tag :page, @quotations.current_page
     - list_params.each do |name, value|
       = hidden_field_tag name, value, id: nil
+    .form-row
+      .form-group.col-sm-4
+        %label.small.text-muted{ for: "platform" } Platform
+        = select_tag :platform, options_for_select(SubstackQuotation::PLATFORMS.invert, @quotation.platform), class: "form-control js-quotation-platform"
+      .form-group.col-sm-8
+        %label.small.text-muted.d-block About
+        = hidden_field_tag "topics[]", "", id: nil
+        - SubstackQuotation::TOPICS.each do |value, label|
+          .form-check.form-check-inline
+            = check_box_tag "topics[]", value, @quotation.topics.include?(value), id: "topic_#{value}", class: "form-check-input"
+            %label.form-check-label{ for: "topic_#{value}" }= label
+        %small.form-text.text-muted Each topic has its own section on the site's Reviews page.
     .form-group
-      = text_field_tag :comment_url, @quotation.comment_url, class: "form-control", placeholder: "https://…/comment/…, a note URL, or a Substack page URL"
+      = text_field_tag :comment_url, @quotation.comment_url, class: "form-control", placeholder: "Substack: a comment, note or page URL. Medium: the response URL. None: blank."
     .form-group
       = text_area_tag :quotation, @quotation.quotation, class: "form-control", rows: 3, placeholder: "the blurb to quote"
+    %div{ data: { platforms: "medium none" }, hidden: @quotation.on_substack? }
+      .form-row
+        .form-group.col-sm-4
+          %label.small.text-muted{ for: "author_name" } Author
+          = text_field_tag :author_name, @quotation.author_name, class: "form-control", placeholder: "blank shows “A reader”"
+        .form-group.col-sm-4
+          %label.small.text-muted{ for: "author_url" } Author link
+          = text_field_tag :author_url, @quotation.author_url, class: "form-control", placeholder: "https://…"
+        .form-group.col-sm-4
+          %label.small.text-muted{ for: "author_image_url" } Author photo URL
+          = text_field_tag :author_image_url, @quotation.author_image_url, class: "form-control", placeholder: "https://…"
+      .form-row
+        .form-group.col-sm-6
+          %label.small.text-muted{ for: "about_title" } What it's about
+          = text_field_tag :about_title, (@quotation.post_title unless @quotation.on_substack?), class: "form-control", placeholder: "e.g. Part 1: The Knights of Raw Phwoar"
+        .form-group.col-sm-6
+          %label.small.text-muted{ for: "about_url" } Its link
+          = text_field_tag :about_url, (@quotation.post_url unless @quotation.on_substack?), class: "form-control", placeholder: "https://…"
     - if editing
-      .form-group
-        %label.small.text-muted{ for: "substack_user_id" } Substack user
-        = select_tag :substack_user_id,
-          options_for_select(SubstackUser.alphabetical.map { |user| [user.select_label, user.id] }, @quotation.substack_user_id),
-          include_blank: true, class: "form-control js-substack-user-select", data: { placeholder: "— no author —" }
-        %small.form-text.text-muted
-          Auto-filled from the comment — pick another to correct it. Changing the comment URL above
-          re-resolves the author and overrides this.
-      %p.text-muted.small.mb-1
-        The post URL is auto-filled from the comment — set it by hand when the comment is on a
-        third-party note whose post can't be resolved. Its title and image are read from Substack
-        on save, so they can't be edited here.
-      .form-group
-        %label.small.text-muted{ for: "post_url" } Post URL
-        = text_field_tag :post_url, @quotation.post_url, class: "form-control", placeholder: "https://…/p/…"
-      .form-group
-        %label.small.text-muted Post title
-        %p.form-control-plaintext.mb-0= @quotation.post_title.presence || "— filled from Substack on save —"
-      .form-group
-        %label.small.text-muted Post image
-        - if @quotation.post_image_url.present?
-          %div
-            = image_tag @quotation.post_image_url, class: "rounded", style: "height: 3rem; width: 3rem; object-fit: cover; object-position: center;"
-            %span.text-muted.small.ml-2= @quotation.post_image_url
-        - else
-          %p.form-control-plaintext.mb-0.text-muted — filled from Substack on save —
+      %div{ data: { platforms: "substack" }, hidden: !@quotation.on_substack? }
+        .form-group
+          %label.small.text-muted{ for: "substack_user_id" } Substack user
+          = select_tag :substack_user_id,
+            options_for_select(SubstackUser.alphabetical.map { |user| [user.select_label, user.id] }, @quotation.substack_user_id),
+            include_blank: true, class: "form-control js-substack-user-select", data: { placeholder: "— no author —" }
+          %small.form-text.text-muted
+            Auto-filled from the comment — pick another to correct it. Changing the comment URL above
+            re-resolves the author and overrides this. Their photo is fetched from Substack within the hour.
+        %p.text-muted.small.mb-1
+          The post URL is auto-filled from the comment — set it by hand when the comment is on a
+          third-party note whose post can't be resolved. Its title and image are read from Substack
+          on save, so they can't be edited here.
+        .form-group
+          %label.small.text-muted{ for: "post_url" } Post URL
+          = text_field_tag :post_url, @quotation.post_url, class: "form-control", placeholder: "https://…/p/…"
+        .form-group
+          %label.small.text-muted Post title
+          %p.form-control-plaintext.mb-0= @quotation.post_title.presence || "— filled from Substack on save —"
+        .form-group
+          %label.small.text-muted Post image
+          - if @quotation.post_image_url.present?
+            %div
+              = image_tag @quotation.post_image_url, class: "rounded", style: "height: 3rem; width: 3rem; object-fit: cover; object-position: center;"
+              %span.text-muted.small.ml-2= @quotation.post_image_url
+          - else
+            %p.form-control-plaintext.mb-0.text-muted — filled from Substack on save —
       .form-group.form-check
         = hidden_field_tag :share, "0", id: nil
         = check_box_tag :share, "1", @quotation.share, class: "form-check-input"
-        %label.form-check-label{ for: "share" } Share — eligible for the random quotations on Posts and for Quotation Notes; unticked, it still shows on the Reviews pages
-      .form-group.form-check
+        %label.form-check-label{ for: "share" } Share — eligible for the random quotations on the site and on Posts, and for Quotation Notes; unticked, it still shows on the Reviews pages
+      .form-group.form-check{ data: { platforms: "substack" }, hidden: !@quotation.on_substack? }
         = check_box_tag :previewable, "1", @quotation.previewable, class: "form-check-input"
         %label.form-check-label{ for: "previewable" } Previewable — reads fine on its own; eligible for the widget above every Substack post
     = submit_tag(editing ? "Update quotation" : "Save quotation", class: "btn btn-primary")
@@ -54,7 +88,7 @@
 %section.mb-4
   %h5 Reviews pages
   %p.text-muted.small
-    Every quotation is mirrored to the dedicated Substack "Reviews" pages, in the order
+    Every Substack quotation is mirrored to the dedicated Substack "Reviews" pages, in the order
     below, one page per group. Sync a page to push its quotations to its Substack draft;
     "Changed" marks pages whose quotations were added, edited, deleted or reordered since
     their last sync. Syncing never publishes: open the draft, make any hand edits (turn each
@@ -172,28 +206,36 @@
             .flex-grow-1
               %blockquote.mb-1{ style: "font-style: italic;" }= "“#{q.quotation}”"
               - unless q.share?
-                %span.badge.badge-secondary.mr-2{ title: "Left out of the random quotations on Posts and of Quotation Notes" } Not shared
+                %span.badge.badge-secondary.mr-2{ title: "Left out of the random quotations on the site and on Posts, and of Quotation Notes" } Not shared
               - if q.previewable?
                 %span.badge.badge-info.mr-2{ title: "Eligible for the widget above every Substack post" } Previewable
+              - q.topics.each do |topic|
+                %span.badge.badge-light.mr-1= SubstackQuotation::TOPICS[topic]
+              - unless q.on_substack?
+                %span.badge.badge-warning.mr-2{ title: "Shown on the site only, never sent to Substack" }= q.platform_name || "No platform"
               %span.text-muted.small
                 By
-                - author_name = q.substack_user&.name.presence || "commenter"
-                = author_name
-                = render "comfy/admin/substack_users/links", user: q.substack_user
+                = q.author_display_name || (q.on_substack? ? "commenter" : "a reader")
+                - if q.on_substack?
+                  = render "comfy/admin/substack_users/links", user: q.substack_user
+                - elsif q.author_url.present?
+                  = link_to "profile", q.author_url, target: "_blank", class: "ml-1"
               %br
               %span.text-muted.small
                 On
-                = q.post_url.present? ? link_to(q.post_title.presence || "the post", q.post_url, target: "_blank") : q.post_title
-                ·
-                = link_to "comment", q.comment_url, target: "_blank"
+                = q.post_url.present? ? link_to(q.post_title.presence || "the post", q.post_url, target: "_blank") : (q.post_title.presence || "—")
+                - if q.comment_url.present?
+                  ·
+                  = link_to(q.on_substack? ? "comment" : "response", q.comment_url, target: "_blank")
               - if q.notes.present?
                 %br
                 %span.text-muted.small
                   #{pluralize(q.notes.size, 'repost')}:
                   = blizzard_note_links(q.notes)
-              = render "comfy/admin/substack_blizzard/copy_and_record_form",
-                entry: { "text" => q.quotation, "body_json" => Substack::Blizzard::QuotationNote.build(q) },
-                categorization_id: nil, uid: nil, quotation_id: q.id, days: nil, page: nil, q: nil, regenerate_url: nil
+              - if q.on_substack?
+                = render "comfy/admin/substack_blizzard/copy_and_record_form",
+                  entry: { "text" => q.quotation, "body_json" => Substack::Blizzard::QuotationNote.build(q) },
+                  categorization_id: nil, uid: nil, quotation_id: q.id, days: nil, page: nil, q: nil, regenerate_url: nil
             .text-nowrap.ml-2
               = link_to comfy_edit_admin_quotation_path(q, page: @quotations.current_page, **list_params), class: "text-secondary mr-2", title: "Edit" do
                 %i.fas.fa-pencil-alt

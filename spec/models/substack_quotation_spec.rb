@@ -12,6 +12,50 @@ RSpec.describe SubstackQuotation do
     it { expect(described_class.new(quotation: 'q', comment_url: 'u')).to be_valid }
     it { expect(described_class.new(quotation: 'q')).to_not be_valid }
     it { expect(described_class.new(comment_url: 'u')).to_not be_valid }
+    it { expect(described_class.new(quotation: 'q', platform: 'medium')).to be_valid }
+    it { expect(described_class.new(quotation: 'q', platform: 'none')).to be_valid }
+    it { expect(described_class.new(quotation: 'q', platform: 'myspace')).to_not be_valid }
+    it { expect(described_class.new(quotation: 'q', platform: 'none', topics: %w[novels advice])).to be_valid }
+    it { expect(described_class.new(quotation: 'q', platform: 'none', topics: %w[cats])).to_not be_valid }
+    it { expect(described_class.new(topics: ['', 'novels', 'novels']).tap(&:valid?).topics).to eq ['novels'] }
+  end
+
+  describe 'author details' do
+    let(:substack_user) { SubstackUser.new(name: 'Kathy', handle: 'kathy', photo_url: 'https://s3/k.jpg') }
+
+    context 'from the Substack user' do
+      subject(:quotation) { described_class.new(substack_user: substack_user) }
+
+      it { expect(quotation.author_display_name).to eq 'Kathy' }
+      it { expect(quotation.author_profile_url).to eq 'https://substack.com/@kathy' }
+      it { expect(quotation.author_photo_url).to eq 'https://s3/k.jpg' }
+      it { expect(quotation.platform_name).to eq 'Substack' }
+    end
+
+    context 'typed in' do
+      subject(:quotation) do
+        described_class.new(platform: 'none', substack_user: substack_user, author_name: 'Sarah',
+                            author_url: 'https://sarah.example', author_image_url: 'https://sarah.example/me.jpg')
+      end
+
+      it { expect(quotation.author_display_name).to eq 'Sarah' }
+      it { expect(quotation.author_profile_url).to eq 'https://sarah.example' }
+      it { expect(quotation.author_photo_url).to eq 'https://sarah.example/me.jpg' }
+      it { expect(quotation.platform_name).to be_nil }
+    end
+  end
+
+  describe 'Substack-only scopes' do
+    before do
+      described_class.create!(quotation: 'On Substack', comment_url: 'https://x/comment/1', post_url: 'https://x/p/1')
+      described_class.create!(quotation: 'On Medium', platform: 'medium', comment_url: 'https://medium.com/r/1',
+                              post_url: 'https://medium.com/p/1')
+      described_class.create!(quotation: 'Offline', platform: 'none', post_url: 'https://mikeyclarke.co.nz/x')
+    end
+
+    it { expect(described_class.featurable.map(&:quotation)).to eq ['On Substack'] }
+    it { expect(described_class.sample_excluding(nil, 10).map(&:quotation)).to eq ['On Substack'] }
+    it { expect(described_class.sample_excluding(nil, 10, scope: described_class.all).map(&:quotation)).to eq ['On Substack'] }
   end
 
   describe 'position' do
@@ -226,21 +270,26 @@ RSpec.describe SubstackQuotation do
   end
 
   describe '.for_reviews_page' do
-    subject(:texts) { described_class.for_reviews_page.map(&:quotation) }
+    subject(:texts) { described_class.for_reviews_page('advice').map(&:quotation) }
 
-    def quote(text, position, author: create(:substack_user), share: true)
+    def quote(text, position, author: create(:substack_user), share: true, topics: %w[advice])
       described_class.create!(quotation: text, comment_url: "https://x/comment/#{text.parameterize}", post_title: 'P',
-                              post_url: 'https://x/p/1', substack_user: author, share: share, position: position)
+                              post_url: 'https://x/p/1', substack_user: author, share: share, position: position,
+                              topics: topics)
     end
 
     before do
       quote('Second', 2)
       quote('First', 1)
-      quote('Hidden', 3, share: false)
+      quote('Not shared', 3, share: false)
       quote('Mine', 4, author: create(:substack_user, handle: SiteLinks::SUBSTACK_HANDLE))
+      quote('On a novel', 5, topics: %w[novels])
+      quote('On both', 6, topics: %w[novels advice])
+      described_class.create!(quotation: 'Offline', platform: 'none', topics: %w[advice], position: 7)
     end
 
-    it { expect(texts).to eq %w[First Second] }
+    it { expect(texts).to eq ['First', 'Second', 'Not shared', 'On both', 'Offline'] }
+    it { expect(described_class.for_reviews_page('novels').map(&:quotation)).to eq ['On a novel', 'On both'] }
   end
 
   describe '.sample_excluding' do

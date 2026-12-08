@@ -14,8 +14,8 @@ class PagesController < ApplicationController
   def newsletter; end
 
   def reviews
-    @parts = BookPart.all
-    @quotations = SubstackQuotation.for_reviews_page
+    @novel_quotations = SubstackQuotation.for_reviews_page("novels")
+    @advice_quotations = SubstackQuotation.for_reviews_page("advice")
   end
 
   def faq; end

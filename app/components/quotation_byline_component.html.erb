@@ -1,0 +1,15 @@
+<p class="rd-byline">
+  <% if (src = photo_src) %>
+    <img class="rd-avatar" src="<%= src %>" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+  <% elsif named? %>
+    <span class="rd-avatar rd-avatar--initial" aria-hidden="true"><%= initial %></span>
+  <% else %>
+    <%= image_tag "kissy-transparent.png", alt: "", class: "rd-avatar rd-avatar--anon", width: 40, height: 40 %>
+  <% end %>
+  <span class="rd-byline__text">
+    <span class="rd-byline__name"><%= profile_url ? link_to(name, profile_url, target: "_blank", rel: "noopener") : name %></span>
+    <% if (link = source) %>
+      <span class="rd-byline__source">on <%= link %></span>
+    <% end %>
+  </span>
+</p>

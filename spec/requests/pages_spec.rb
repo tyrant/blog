@@ -58,13 +58,19 @@ RSpec.describe 'PagesController', type: :request do
   describe 'GET /reviews' do
     before do
       SubstackQuotation.create!(quotation: 'Spat my coffee.', comment_url: 'https://x/comment/1', post_title: 'P',
-                                post_url: 'https://x/p/1', substack_user: create(:substack_user, name: 'Kathy'))
-      admin_headers
+                                post_url: 'https://x/p/1', substack_user: create(:substack_user, name: 'Kathy'),
+                                topics: %w[advice])
+      SubstackQuotation.create!(quotation: 'Witty, inventive.', platform: 'none', topics: %w[novels],
+                                author_name: 'Sarah Jane Barnett', post_title: 'Part 1: The Knights of Raw Phwoar')
       get '/reviews'
     end
 
     it { expect(response.body).to include 'Spat my coffee.' }
+    it { expect(response.body).to include 'Witty, inventive.' }
     it { expect(response.body).to include 'Sarah Jane Barnett' }
+    it { expect(response.body.index('On the novels')).to be < response.body.index('Witty, inventive.') }
+    it { expect(response.body.index('From readers')).to be < response.body.index('Spat my coffee.') }
+    it { expect(response.body.index('Witty, inventive.')).to be < response.body.index('From readers') }
   end
 
   describe 'GET /contact and /privacy in the preview' do

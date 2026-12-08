@@ -13,10 +13,6 @@ class QuotationCarouselComponent < ViewComponent::Base
     quotations.any?
   end
 
-  def author(quotation)
-    quotation.substack_user&.name.presence || "A reader"
-  end
-
   def text(quotation)
     quotation.quotation.to_s.squish
   end

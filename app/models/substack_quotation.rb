@@ -1,19 +1,33 @@
 # frozen_string_literal: true
 
+# A quotation about Mikey's writing. Most are Substack comments; others come from
+# Medium or from nowhere online (a blurb, an email), which only the site shows.
 class SubstackQuotation < ApplicationRecord
   belongs_to :substack_user, optional: true
 
-  validates :quotation, :comment_url, presence: true
+  # Where the quotation was said. Only Substack ones reach Substack: its Reviews
+  # pages, the quotations on synced posts and the Blizzard's notes.
+  PLATFORMS = { "substack" => "Substack", "medium" => "Medium", "none" => "None" }.freeze
+  # What it's about; the site's Reviews page has a section for each.
+  TOPICS = { "novels" => "The novels", "advice" => "The advice" }.freeze
 
+  validates :quotation, presence: true
+  validates :comment_url, presence: true, if: :on_substack?
+  validates :platform, inclusion: { in: PLATFORMS.keys }
+  validate :known_topics
+
+  before_validation :tidy_topics
   before_create :assign_position
 
   scope :chronological, -> { order(created_at: :desc) }
+  scope :on_substack, -> { where(platform: "substack") }
+  scope :about, ->(topic) { where("? = ANY(substack_quotations.topics)", topic) }
   # The display order on the Reviews pages — set manually by drag-to-reorder in the
   # admin (SubstackQuotation.move!); new quotations append to the end.
   scope :by_position, -> { order(:position, :id) }
   # Quotations complete enough to render as a triplet. Author is optional —
   # QuotationBlock renders the name as plain text when there's no profile link.
-  scope :featurable, -> { where.not(post_url: [nil, ""]) }
+  scope :featurable, -> { on_substack.where.not(post_url: [nil, ""]) }
   # Manually marked (admin checkbox) as reading fine on their own, out of their
   # parent Post's context — eligible for the text-only widget PostSyncer slots
   # above every Substack post. Off by default: most blurbs need that context.
@@ -23,7 +37,7 @@ class SubstackQuotation < ApplicationRecord
   scope :shareable, -> { where(share: true) }
 
   # Every word must match at least one column, or be the quotation's position number.
-  SEARCH_COLUMNS = %w[substack_quotations.quotation substack_quotations.post_title
+  SEARCH_COLUMNS = %w[substack_quotations.quotation substack_quotations.post_title substack_quotations.author_name
                       substack_users.name substack_users.handle].freeze
 
   # The 1-based place in the full order the admin list numbers, not the raw (gappy, 0-based) position column.
@@ -53,7 +67,8 @@ class SubstackQuotation < ApplicationRecord
              when "created_at" then order(created_at: dir)
              when "updated_at" then order(updated_at: dir)
              when "author"
-               left_joins(:substack_user).order(Arel.sql("lower(NULLIF(substack_users.name, '')) #{dir} NULLS LAST"))
+               left_joins(:substack_user).order(Arel.sql("lower(COALESCE(NULLIF(substack_quotations.author_name, ''), " \
+                                                         "NULLIF(substack_users.name, ''))) #{dir} NULLS LAST"))
              when "reposts" then order(Arel.sql("jsonb_array_length(substack_quotations.notes) #{dir}"))
              else order(position: dir, id: dir)
              end
@@ -96,7 +111,7 @@ class SubstackQuotation < ApplicationRecord
   # distinct by quote text, and excluding any left on the given Substack post (no
   # point pointing a reader at the post they're already on).
   def self.sample_excluding(post_url, count, scope: featurable)
-    scope = scope.shareable
+    scope = scope.on_substack.shareable
     scope = scope.where.not(post_url: post_url) if post_url.present?
     scope.includes(:substack_user).order(Arel.sql("RANDOM()")).limit(count * 5).to_a
       .uniq { |quotation| quotation.quotation.to_s.strip.downcase }
@@ -116,12 +131,12 @@ class SubstackQuotation < ApplicationRecord
       .first(count)
   end
 
-  # Shareable quotations from readers for the site's Reviews page, in the order
-  # set on the admin Quotations page.
+  # Quotations on one topic for the site's Reviews page, not by Mikey himself, in
+  # the order set on the admin Quotations page. Unticking Share leaves them here.
   REVIEWS_PAGE_LIMIT = 200
 
-  def self.for_reviews_page
-    shareable.left_joins(:substack_user)
+  def self.for_reviews_page(topic)
+    about(topic).left_joins(:substack_user)
       .where("substack_users.handle IS DISTINCT FROM ?", SiteLinks::SUBSTACK_HANDLE)
       .includes(:substack_user).by_position.limit(REVIEWS_PAGE_LIMIT)
   end
@@ -156,7 +171,39 @@ class SubstackQuotation < ApplicationRecord
     assign_attributes(post_title: nil, post_image_url: nil, post_id: nil)
   end
 
+  def on_substack?
+    platform == "substack"
+  end
+
+  # The platform for an "on Medium ↗" link, or nil for a quotation from nowhere online.
+  def platform_name
+    PLATFORMS[platform] unless platform == "none"
+  end
+
+  # The author as the site shows them: details typed into the quotation win,
+  # else the linked Substack user's.
+  def author_display_name
+    author_name.presence || substack_user&.name.presence
+  end
+
+  def author_profile_url
+    author_url.presence || substack_user&.profile_url
+  end
+
+  def author_photo_url
+    author_image_url.presence || substack_user&.photo_url.presence
+  end
+
   private
+
+  def tidy_topics
+    self.topics = Array(topics).compact_blank.uniq
+  end
+
+  def known_topics
+    unknown = topics - TOPICS.keys
+    errors.add(:topics, "has unknown #{unknown.to_sentence}") if unknown.any?
+  end
 
   def assign_position
     self.position ||= (self.class.maximum(:position) || -1) + 1
