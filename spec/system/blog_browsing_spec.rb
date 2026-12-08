@@ -4,7 +4,7 @@ require 'rails_helper'
 
 RSpec.describe 'Blog Browsing', type: :system do
   let!(:site) { create :site, identifier: 'blog-browsing-site', hostname: 'blog-browsing.localhost', path: '/', label: 'Blog Browsing Test Site' }
-  let!(:layout) { create :layout, site: site, identifier: 'default', label: 'Default Layout', content: '{{ cms:page:content:rich_text }}' }
+  let!(:layout) { create :layout, site: site, identifier: 'default', label: 'Default Layout', content: '{{ cms:wysiwyg content }}' }
   let!(:general_category) { Tag.create!(name: 'General') }
   let!(:nsfw_category) { Tag.create!(name: 'NSFW') }
 
@@ -148,8 +148,8 @@ RSpec.describe 'Blog Browsing', type: :system do
     it 'provides dark mode toggle functionality' do
       visit root_path
       
-      # Should have dark mode toggle
-      expect(page).to have_css('[data-action*="dark-mode#toggle"]')
+      # Should have the light/dark theme button
+      expect(page).to have_css('[data-action*="reading-settings#toggleTheme"]', visible: :all)
     end
   end
 
@@ -157,18 +157,15 @@ RSpec.describe 'Blog Browsing', type: :system do
     it 'shows landing page banner and allows navigation' do
       visit root_path
       
-      # Should have landing banner
-      expect(page).to have_css('[data-nav-target="landingDiv"]')
+      # Should have the Flirts GALORE bar
+      expect(page).to have_css('a.rd-flirts')
       expect(page).to have_content('Flirts GALORE')
     end
     
     it 'allows interaction with landing page elements' do
       visit root_path
       
-      # Click on landing banner link
-      within('[data-nav-target="landingDiv"]') do
-        expect(page).to have_link(href: '/landing')
-      end
+      expect(page).to have_css('a.rd-flirts[href="/landing"]')
     end
   end
 

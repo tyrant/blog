@@ -5,6 +5,9 @@ class Comfy::Blog::PostsController < Comfy::Cms::BaseController
   include Comfy::Paginate
 
   def index
+    # The redesigned archive at /blog has no year or month view.
+    return redirect_to(blog_path(params.permit(:category).to_h)) if redesign?
+
     scope =
       if params[:year]
         scope = @cms_site.blog_posts.published.for_year(params[:year])

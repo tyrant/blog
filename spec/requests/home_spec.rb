@@ -21,7 +21,8 @@ RSpec.describe 'HomeController', type: :request do
     context 'as a visitor' do
       before { get '/' }
 
-      it { expect(response).to redirect_to '/the-sex-commandos-thwart-the-third-vaginal-apocalypse' }
+      it { expect(response).to have_http_status :success }
+      it { expect(response.body).to include 'A wholesome post' }
     end
 
     context 'as the admin previewing the redesign' do

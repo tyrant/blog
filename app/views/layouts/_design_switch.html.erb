@@ -2,6 +2,6 @@
   <%= button_to design_preview_path, method: :patch, params: { design: redesign? ? "classic" : "redesign" },
                 form: { data: { turbo: false }, class: "fixed bottom-3 left-3 z-[60]" },
                 class: "rounded-full bg-black/80 hover:bg-black text-white text-xs font-semibold px-3 py-2 shadow-lg cursor-pointer" do %>
-    <%= redesign? ? "Redesign preview · switch to classic" : "Preview the redesign" %>
+    <%= redesign? ? "Admin: view the old design" : "Admin: back to the new design" %>
   <% end %>
 <% end %>

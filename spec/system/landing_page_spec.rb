@@ -27,8 +27,8 @@ RSpec.describe 'Landing Page', type: :system do
     it 'shows landing banner on main blog pages' do
       visit root_path
       
-      # Should have landing banner
-      expect(page).to have_css('[data-nav-target="landingDiv"]')
+      # Should have the Flirts GALORE bar linking to the landing page
+      expect(page).to have_css('a.rd-flirts[href="/landing"]')
       expect(page).to have_content('Flirts GALORE')
       expect(page).to have_content('The Knights of Raw Phwoar')
     end
@@ -36,23 +36,15 @@ RSpec.describe 'Landing Page', type: :system do
     it 'provides clickable link to landing page from banner' do
       visit root_path
       
-      # Should have link to landing page
-      within('[data-nav-target="landingDiv"]') do
-        expect(page).to have_link(href: '/landing')
-        click_link
-      end
+      find('a.rd-flirts').click
       
       expect(page).to have_current_path('/landing')
     end
     
-    it 'includes animated arrow in landing banner' do
+    it 'includes an arrow in landing banner' do
       visit root_path
-      
-      # Should have arrow SVG with animation classes
-      within('[data-nav-target="landingDiv"]') do
-        expect(page).to have_css('svg[data-nav-target="arrow"]')
-        expect(page).to have_css('.duration-200')
-      end
+
+      expect(page).to have_css('a.rd-flirts span[aria-hidden="true"]', text: '→')
     end
   end
 

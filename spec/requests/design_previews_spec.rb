@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe 'Redesign preview', type: :request do
+RSpec.describe 'Design switch', type: :request do
   let!(:site) { create :site }
   let!(:layout) { create :layout, site: site }
 
@@ -10,8 +10,17 @@ RSpec.describe 'Redesign preview', type: :request do
     context 'as a visitor' do
       before { get '/contact' }
 
-      it { expect(response.body).to_not include 'class="redesign' }
-      it { expect(response.body).to_not include 'Preview the redesign' }
+      it { expect(response.body).to include 'class="redesign' }
+      it { expect(response.body).to_not include 'Admin: view the old design' }
+
+      context 'with a stray classic cookie' do
+        before do
+          cookies[:design] = 'classic'
+          get '/contact'
+        end
+
+        it { expect(response.body).to include 'class="redesign' }
+      end
     end
 
     context 'as the admin' do
@@ -21,7 +30,7 @@ RSpec.describe 'Redesign preview', type: :request do
       end
 
       it { expect(response.body).to include 'class="redesign' }
-      it { expect(response.body).to include 'Redesign preview · switch to classic' }
+      it { expect(response.body).to include 'Admin: view the old design' }
     end
 
     context 'as the admin who switched back to classic' do
@@ -32,7 +41,7 @@ RSpec.describe 'Redesign preview', type: :request do
       end
 
       it { expect(response.body).to_not include 'class="redesign' }
-      it { expect(response.body).to include 'Preview the redesign' }
+      it { expect(response.body).to include 'Admin: back to the new design' }
     end
 
     context 'as the admin with saved reading settings' do

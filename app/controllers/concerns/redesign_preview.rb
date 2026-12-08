@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-# The redesign is built behind an admin-only preview: the signed-in admin sees
-# it (unless they switch back to classic); everyone else sees the classic site
-# until the whole thing is switched over at once.
+# Everyone sees the redesign. The signed-in admin can still switch back to the
+# classic site to compare, until the classic layout and views are deleted.
 module RedesignPreview
   extend ActiveSupport::Concern
 
@@ -17,9 +16,10 @@ module RedesignPreview
   def redesign?
     return @redesign if defined?(@redesign)
 
-    @redesign = redesign_previewable? && cookies[COOKIE] != "classic"
+    @redesign = !(redesign_previewable? && cookies[COOKIE] == "classic")
   end
 
+  # Whether this visitor gets the classic/redesign switch.
   def redesign_previewable?
     admin_signed_in?
   end

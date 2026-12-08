@@ -11,10 +11,10 @@ RSpec.describe 'PagesController', type: :request do
       context 'as a visitor' do
         before { get path }
 
-        it { expect(response).to have_http_status :not_found }
+        it { expect(response).to have_http_status :success }
       end
 
-      context 'as the admin previewing the redesign' do
+      context 'as the admin' do
         before do
           admin_headers
           get path

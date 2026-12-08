@@ -26,7 +26,9 @@ RSpec.describe 'Post pages in the redesign preview', type: :request do
   context 'as a visitor' do
     before { get path }
 
-    it { expect(response.body).to_not include 'rd-post__title' }
+    it { expect(response.body).to include 'rd-post__title' }
+    it { expect(response.body).to include 'Free bit.' }
+    it { expect(response.body).to_not include 'View in Admin' }
   end
 
   context 'as the admin' do

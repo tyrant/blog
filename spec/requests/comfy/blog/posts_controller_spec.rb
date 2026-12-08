@@ -24,13 +24,13 @@ RSpec.describe 'Comfy::Blog::PostsController', type: :request do
   describe 'GET /blog/:year' do
     before { get "/blog/#{published_post.year}" }
 
-    it { expect(response).to have_http_status :success }
+    it { expect(response).to redirect_to '/blog' }
   end
 
   describe 'GET /blog/:year/:month' do
-    before { get "/blog/#{published_post.year}/#{published_post.month}" }
+    before { get "/blog/#{published_post.year}/#{published_post.month}?category=Whimsy" }
 
-    it { expect(response).to have_http_status :success }
+    it { expect(response).to redirect_to '/blog?category=Whimsy' }
   end
 
   describe 'GET /blog/:year/:month/:slug' do
@@ -49,7 +49,7 @@ RSpec.describe 'Comfy::Blog::PostsController', type: :request do
         get "/blog/#{published_post.year}/#{published_post.month}/#{published_post.slug}"
       end
 
-      it { expect(response.body).to include 'Also read on' }
+      it { expect(response.body).to include 'rd-endbox__also' }
       it { expect(response.body).to include 'https://mikeyclarke.substack.com/p/hi' }
       it { expect(response.body).to include 'https://mikey-clarke.medium.com/x' }
     end
@@ -64,8 +64,8 @@ RSpec.describe 'Comfy::Blog::PostsController', type: :request do
 
       it { expect(response.body).to include 'Free part' }
       it { expect(response.body).to_not include 'Paid part' }
-      it { expect(response.body).to include 'The rest of this post is for paid subscribers.' }
-      it { expect(response.body).to include 'Keep reading on Substack' }
+      it { expect(response.body).to include 'The rest is for paying readers' }
+      it { expect(response.body).to include 'href="https://mikeyclarke.substack.com/p/hi"' }
     end
 
     context 'with a paywall but no published Substack post' do
@@ -74,14 +74,15 @@ RSpec.describe 'Comfy::Blog::PostsController', type: :request do
         get "/blog/#{published_post.year}/#{published_post.month}/#{published_post.slug}"
       end
 
-      it { expect(response.body).to include 'The rest of this post is for paid subscribers.' }
-      it { expect(response.body).to_not include 'Keep reading on Substack' }
+      it { expect(response.body).to_not include 'Paid part' }
+      it { expect(response.body).to include 'The rest is for paying readers' }
+      it { expect(response.body).to include 'Subscribe on Substack' }
     end
 
     context 'without a paywall' do
       before { get "/blog/#{published_post.year}/#{published_post.month}/#{published_post.slug}" }
 
-      it { expect(response.body).to_not include 'The rest of this post is for paid subscribers.' }
+      it { expect(response.body).to_not include 'The rest is for paying readers' }
     end
 
     context 'for unpublished post' do
