@@ -107,4 +107,21 @@ RSpec.describe 'Tags Select2', type: :system do
       end
     end
   end
+
+  context 'when picking tags out of alphabetical order' do
+    before do
+      Tag.create!(name: 'Advice')
+      search_tags('writ')
+      expect(page).to have_css('.select2-results__option--highlighted', text: 'writing', wait: 4)
+      find('.tags-widget .select2-search__field').send_keys(:enter)
+      find('.tags-widget .select2-search__field').send_keys('Advi')
+      expect(page).to have_css('.select2-results__option--highlighted', text: 'Advice', wait: 4)
+      find('.tags-widget .select2-search__field').send_keys(:enter)
+    end
+
+    it 'lists the chosen tags alphabetically' do
+      expect(page).to have_css(chips, count: 2, wait: 4) and
+        expect(all(chips).map { _1.text.delete("×").strip }).to eq %w[Advice writing]
+    end
+  end
 end

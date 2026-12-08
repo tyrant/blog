@@ -55,7 +55,16 @@ function tagsSelect($select) {
     // Select2 only empties its search box on close, and closeOnSelect keeps the list open.
     $select.next('.select2-container').find('.select2-search__field').val('').trigger('input')
     if (data.newTag) createTag($select, url, data)
+    else sortChosen($select)
   })
+}
+
+// Keeps the chosen tags in alphabetical order, as the dropdown lists them. Select2
+// shows selections in option order, and each newly picked tag is appended last.
+function sortChosen($select) {
+  const options = $select.find('option').toArray()
+  options.sort((a, b) => a.text.localeCompare(b.text, undefined, { sensitivity: 'base' }))
+  $select.append(options).trigger('change')
 }
 
 // Swaps the placeholder option Select2 made from the typed name for the created
@@ -76,7 +85,8 @@ async function createTag($select, url, data) {
     })
     const body = await response.json().catch(() => ({}))
     if (!response.ok) throw new Error(body.errors?.join(', ') || `HTTP ${response.status}`)
-    $select.append(new Option(body.name, body.id, true, true)).trigger('change')
+    $select.append(new Option(body.name, body.id, true, true))
+    sortChosen($select)
   } catch (error) {
     $error.text(`Couldn’t create tag “${data.text}”: ${error.message}`)
   }
