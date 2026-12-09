@@ -268,6 +268,11 @@ RSpec.describe SubstackQuotation do
 
     it { expect(texts).to match_array ['From a reader', 'From nobody in particular'] }
 
+    it 'narrows them to a topic' do
+      described_class.create!(quotation: 'On the novels', platform: 'none', topics: %w[novels])
+      expect(described_class.for_carousel(10, topic: 'novels').map(&:quotation)).to eq ['On the novels']
+    end
+
     it 'numbers each by its place in the whole manual order' do
       places = described_class.for_carousel(10).to_h { |quotation| [quotation.quotation, quotation.place] }
       expect(places).to eq('From a reader' => 1, 'From nobody in particular' => 2)

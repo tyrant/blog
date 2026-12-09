@@ -35,10 +35,6 @@
       <% unless @part.available? || @part.free? %>
         <p class="rd-fine">This part is between stores while it moves to new ones. It’ll be back soon.</p>
       <% end %>
-
-      <% if @review %>
-        <%= render "redesign/books/review", quotation: @review, spot: @review_spot, topic: "novels" %>
-      <% end %>
     </div>
   </section>
 
@@ -48,7 +44,15 @@
       <%= render @part.blurb_partial %>
     </div>
   </section>
+</div>
 
+<% if @quotations.any? %>
+  <section class="rd-qband">
+    <div class="rd-wrap"><%= render QuotationCarouselComponent.new(quotations: @quotations) %></div>
+  </section>
+<% end %>
+
+<div class="rd-wrap">
   <section class="rd-section" aria-labelledby="series-heading">
     <h2 id="series-heading" class="rd-sec">The whole series</h2>
     <%= render "redesign/books/strip", parts: @parts, current: @part %>

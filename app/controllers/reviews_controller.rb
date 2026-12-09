@@ -5,7 +5,6 @@
 class ReviewsController < ApplicationController
   PER_PAGE = 24
   PREVIEW_COUNT = 9
-  NOVEL_PANEL = "novel-review" # the Turbo frame holding a novel page's review
 
   Section = Struct.new(:topic, :quotations, :total)
 
@@ -20,16 +19,10 @@ class ReviewsController < ApplicationController
     end
   end
 
-  # Also answers the Previous and Next buttons under a novel page's review,
-  # which swap just that panel (a Turbo frame) for the next one along.
   def show
     @quotation = SubstackQuotation.on_reviews_pages.includes(:substack_user).find(params[:id])
     @topic = SubstackQuotation::TOPICS.keys.find { @quotation.topics.include?(it) }
     @spot = @quotation.reviews_spot(@topic)
-    if turbo_frame_request_id == NOVEL_PANEL
-      return render(partial: "redesign/books/review", locals: { quotation: @quotation, spot: @spot, topic: @topic })
-    end
-
     @about_post = Comfy::Blog::Post.published.mirrored_on_substack_at(@quotation.post_url) if @quotation.on_substack?
   end
 

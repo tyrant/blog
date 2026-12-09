@@ -125,9 +125,11 @@ class SubstackQuotation < ApplicationRecord
   # carousel, from readers (not Mikey himself) and distinct by quote text.
   CAROUSEL_MAX_LENGTH = 300
 
-  # Each comes with its place, the number the admin list shows it by.
-  def self.for_carousel(count)
-    shareable.left_joins(:substack_user).with_places
+  # Each comes with its place, the number the admin list shows it by. A topic
+  # narrows them to quotations about it.
+  def self.for_carousel(count, topic: nil)
+    scope = topic ? about(topic) : all
+    scope.shareable.left_joins(:substack_user).with_places
       .where("substack_users.handle IS DISTINCT FROM ?", SiteLinks::SUBSTACK_HANDLE)
       .where("char_length(substack_quotations.quotation) <= ?", CAROUSEL_MAX_LENGTH)
       .includes(:substack_user).order(Arel.sql("RANDOM()")).limit(count * 3).to_a

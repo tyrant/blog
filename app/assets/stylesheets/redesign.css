@@ -917,26 +917,6 @@ html.redesign .rd-buy__menu a {
 
 html.redesign .rd-buy__menu a:hover { border-color: var(--rd-line); background: var(--rd-paper); }
 
-html.redesign .rd-praise {
-  max-inline-size: 38rem;
-  margin: 1.5rem 0 0;
-  padding: 1.1rem 1.3rem;
-  background: var(--rd-yellow);
-  color: var(--rd-on-yellow);
-  border: var(--rd-bw) solid var(--rd-line);
-  border-radius: var(--rd-r);
-  box-shadow: var(--rd-shadow-sm);
-}
-
-html.redesign .rd-praise blockquote { margin: 0; font-size: 1.1rem; font-weight: 600; }
-html.redesign .rd-praise blockquote p { margin: 0; }
-html.redesign .rd-praise figcaption .rd-byline { margin-top: 0.6rem; }
-html.redesign .rd-praise a { color: inherit; }
-html.redesign .rd-praise-frame { display: block; max-inline-size: 38rem; }
-html.redesign .rd-praise-frame[aria-busy="true"] { opacity: 0.6; transition: opacity 0.15s; }
-html.redesign .rd-praise-frame .rd-review-steps { margin-top: 0.9rem; }
-html.redesign .rd-praise-frame .rd-pager a { block-size: 2.5rem; }
-
 html.redesign .rd-story .rd-prose { max-inline-size: 46rem; }
 html.redesign .rd-story .rd-prose p:first-child { font-weight: 700; }
 

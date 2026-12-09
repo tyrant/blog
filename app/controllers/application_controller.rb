@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
 
   NavItem = Struct.new(:key, :label, :path, :children, :options)
   SERIES_QUOTATIONS = 6 # on the series page's "What people say"
+  PART_QUOTATIONS = 50 # in a part page's carousel
 
   before_action :unstringly_type_nsfw_cookies
   before_action :instanceify_nsfw_cookies
@@ -56,8 +57,7 @@ class ApplicationController < ActionController::Base
     end
 
     @part = BookPart.find(action_name)
-    @review = SubstackQuotation.for_reviews_page("novels").reorder(Arel.sql("RANDOM()")).first
-    @review_spot = @review&.reviews_spot("novels")
+    @quotations = SubstackQuotation.for_carousel(PART_QUOTATIONS, topic: "novels")
     render "redesign/books/part"
   end
 

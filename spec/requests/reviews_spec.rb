@@ -101,7 +101,6 @@ RSpec.describe 'ReviewsController', type: :request do
       it { expect(html.at_css('.rd-review-solo__about a')['href']).to eq 'https://x.substack.com/p/1' }
       it { expect(html.at_css(%(a[rel="prev"]))['href']).to eq "/reviews/#{first.id}" }
       it { expect(html.at_css(%(a[rel="next"]))['href']).to eq "/reviews/#{last.id}" }
-      it { expect(html.at_css(%(a[rel="next"]))['data-turbo-frame']).to be_nil }
       it { expect(html.at_css('.rd-crumbs').text.squish).to eq 'Reviews › From readers' }
       it { expect(html.at_css('meta[name="description"]')['content']).to eq 'Spat my coffee. Then laughed.' }
       it { expect(html.at_css('link[rel="canonical"]')['href']).to eq "http://www.example.com/reviews/#{middle.id}" }

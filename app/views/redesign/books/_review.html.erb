@@ -1,9 +1,0 @@
-<%# One review of the novels. Previous and Next swap in the one along without
-    leaving the page; every other link in it opens as usual (target _top). %>
-<%= turbo_frame_tag ReviewsController::NOVEL_PANEL, target: "_top", class: "rd-praise-frame" do %>
-  <figure class="rd-praise">
-    <blockquote><p>“<%= quotation.quotation.to_s.squish %>”</p></blockquote>
-    <figcaption><%= render QuotationBylineComponent.new(quotation: quotation) %></figcaption>
-  </figure>
-  <%= render "reviews/steps", spot: spot, topic: topic, frame: ReviewsController::NOVEL_PANEL %>
-<% end %>

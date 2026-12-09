@@ -1,13 +1,11 @@
 <% topic_words = review_topic(topic) %>
 <% list_page = review_list_page(spot) %>
-<%# frame: the Turbo frame Previous and Next load into, when they swap a panel in place. %>
-<% step = { turbo_frame: local_assigns[:frame] }.compact %>
 <nav class="rd-pager rd-review-steps" aria-label="More <%= topic_words.noun %>">
   <% if spot.previous %>
-    <%= link_to review_page_path(spot.previous), class: "rd-pager__step", rel: "prev", data: step do %><span aria-hidden="true">‹</span> Previous<% end %>
+    <%= link_to review_page_path(spot.previous), class: "rd-pager__step", rel: "prev" do %><span aria-hidden="true">‹</span> Previous<% end %>
   <% end %>
   <%= link_to "All #{topic_words.noun}", reviews_page_path(type: topic, page: (list_page if list_page > 1)), class: "rd-pager__step" %>
   <% if spot.next %>
-    <%= link_to review_page_path(spot.next), class: "rd-pager__step", rel: "next", data: step do %>Next <span aria-hidden="true">›</span><% end %>
+    <%= link_to review_page_path(spot.next), class: "rd-pager__step", rel: "next" do %>Next <span aria-hidden="true">›</span><% end %>
   <% end %>
 </nav>
