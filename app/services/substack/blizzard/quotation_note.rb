@@ -13,11 +13,15 @@ module Substack
       module_function
 
       REVIEWS_URL = "https://mikeyclarke.substack.com/p/reviews"
+      # "send_love_and_post" leads into a link to one of their posts.
       PRONOUN_WORDING = {
-        "she/her" => { "they_are" => "she's", "send_love" => "check her out and/or send her some love." },
-        "he/him" => { "they_are" => "he's", "send_love" => "check him out and/or send him some love." }
+        "she/her" => { "they_are" => "she's", "send_love" => "check her out and/or send her some love.",
+                       "send_love_and_post" => "send her some love and/or check out her posts. Here's one you may like:" },
+        "he/him" => { "they_are" => "he's", "send_love" => "check him out and/or send him some love.",
+                      "send_love_and_post" => "send him some love and/or check out his posts. Here's one you may like:" }
       }.freeze
-      NEUTRAL_WORDING = { "they_are" => "they're", "send_love" => "check 'em out and/or send them some love." }.freeze
+      NEUTRAL_WORDING = { "they_are" => "they're", "send_love" => "check 'em out and/or send them some love.",
+                          "send_love_and_post" => "send them some love and/or check out their posts. Here's one you may like:" }.freeze
 
       def build(quotation)
         standing = reviews_standing(quotation)
@@ -99,8 +103,9 @@ module Substack
 
       # "Bags of thanks to the *Most* Spiffy <author>, she's ***cracking***, do
       # check her out and/or send her some love." — two distinct random
-      # compliments, so at least two must be configured. With a love_link, it
-      # ends "…send her some love: <love_link>" instead. Shared with the Reviews
+      # compliments, so at least two must be configured. With a love_link, it ends
+      # "…send her some love and/or check out her posts. Here's one you may
+      # like: <love_link>" instead. Shared with the Reviews
       # pages' signature (QuotationBlock.review_signature), which passes the post
       # schema's mark names and a linked-name author in place of the Note
       # schema's and the @mention.
@@ -112,7 +117,7 @@ module Substack
             text("#{compliments[0].to_s.capitalize} ")
           ]
         wording = pronoun_wording(quotation)
-        send_love = love_link ? "#{wording["send_love"].delete_suffix(".")}: " : wording["send_love"]
+        send_love = love_link ? "#{wording["send_love_and_post"]} " : wording["send_love"]
 
         [
           text("#{random_quantity&.capitalize} of thanks to the "),

@@ -135,7 +135,7 @@ RSpec.describe Substack::Blizzard::QuotationNote do
       end
 
       it 'sends them some love with one of those posts' do
-        expect(node['content'][6]).to eq('type' => 'text', 'text' => ", do check 'em out and/or send them some love: ")
+        expect(node['content'][6]).to eq('type' => 'text', 'text' => ", do send them some love and/or check out their posts. Here's one you may like: ")
         expect(node['content'][7]['text']).to eq(node['content'][7].dig('marks', 0, 'attrs', 'href'))
         expect(node['content'][7]['text']).to be_in %w[https://eva.substack.com/p/one https://eva.substack.com/p/two]
         expect(node['content'].size).to eq 8
@@ -188,7 +188,7 @@ RSpec.describe Substack::Blizzard::QuotationNote do
                                           love_link: 'https://eva.substack.com/p/one')
       end
 
-      it { expect(nodes[6]).to eq('type' => 'text', 'text' => ', do check her out and/or send her some love: ') }
+      it { expect(nodes[6]).to eq('type' => 'text', 'text' => ", do send her some love and/or check out her posts. Here's one you may like: ") }
       it { expect(nodes[7]).to eq('type' => 'text', 'text' => 'https://eva.substack.com/p/one',
                                    'marks' => [{ 'type' => 'link', 'attrs' => { 'href' => 'https://eva.substack.com/p/one' } }]) }
     end
@@ -228,9 +228,13 @@ RSpec.describe Substack::Blizzard::QuotationNote do
   describe '.pronoun_wording' do
     def wording_for(pronouns) = described_class.pronoun_wording(quote(substack_user: create(:substack_user, pronouns: pronouns)))
 
-    it { expect(wording_for('they/them')).to eq('they_are' => "they're", 'send_love' => "check 'em out and/or send them some love.") }
-    it { expect(wording_for('she/her')).to eq('they_are' => "she's", 'send_love' => 'check her out and/or send her some love.') }
-    it { expect(wording_for('He/Him')).to eq('they_are' => "he's", 'send_love' => 'check him out and/or send him some love.') }
+    it { expect(wording_for('they/them')['send_love']).to eq "check 'em out and/or send them some love." }
+    it { expect(wording_for('she/her')['send_love']).to eq 'check her out and/or send her some love.' }
+    it { expect(wording_for('He/Him')['send_love']).to eq 'check him out and/or send him some love.' }
+    it { expect(wording_for('they/them')['send_love_and_post']).to eq "send them some love and/or check out their posts. Here's one you may like:" }
+    it { expect(wording_for('He/Him')['send_love_and_post']).to eq "send him some love and/or check out his posts. Here's one you may like:" }
+    it { expect(wording_for('they/them')['they_are']).to eq "they're" }
+    it { expect(wording_for('she/her')['they_are']).to eq "she's" }
     it { expect(wording_for('xe/xem')).to eq described_class::NEUTRAL_WORDING }
     it { expect(described_class.pronoun_wording(quote(substack_user: nil))).to eq described_class::NEUTRAL_WORDING }
   end
