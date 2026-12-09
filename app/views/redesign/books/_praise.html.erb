@@ -1,6 +1,0 @@
-<% quotations.each do |quotation| %>
-  <figure class="rd-praise">
-    <blockquote><p>“<%= quotation.quotation.to_s.squish %>”</p></blockquote>
-    <figcaption><%= render QuotationBylineComponent.new(quotation: quotation, source: false) %></figcaption>
-  </figure>
-<% end %>

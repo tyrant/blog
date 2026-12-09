@@ -56,7 +56,8 @@ class ApplicationController < ActionController::Base
     end
 
     @part = BookPart.find(action_name)
-    @part_quotations = SubstackQuotation.about_part(@part)
+    @review = SubstackQuotation.for_reviews_page("novels").reorder(Arel.sql("RANDOM()")).first
+    @review_spot = @review&.reviews_spot("novels")
     render "redesign/books/part"
   end
 

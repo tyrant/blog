@@ -298,6 +298,15 @@ RSpec.describe SubstackQuotation do
       it { expect(described_class.on_reviews_pages.map(&:quotation)).to include 'First', 'Offline' }
     end
 
+    describe '#reviews_spot' do
+      subject(:spot) { described_class.find_by!(quotation: 'Not shared').reviews_spot('advice') }
+
+      it { expect(spot.previous.quotation).to eq 'Second' }
+      it { expect(spot.next.quotation).to eq 'On both' }
+      it { expect(spot.index).to eq 2 }
+      it { expect(described_class.find_by!(quotation: 'First').reviews_spot('advice').previous).to be_nil }
+    end
+
     describe 'stepping through the order' do
       let(:second) { described_class.find_by!(quotation: 'Second') }
 

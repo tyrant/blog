@@ -15,6 +15,11 @@ module ReviewsHelper
     REVIEW_TOPICS.fetch(topic)
   end
 
+  # The page of its topic's list a quotation is on, from its ReviewsSpot.
+  def review_list_page(spot)
+    (spot.index / ReviewsController::PER_PAGE) + 1
+  end
+
   # Where to read the post a quotation is about, when its byline doesn't
   # already say: the site's copy of a Substack post, else the post itself.
   def review_about_link(quotation, site_post)

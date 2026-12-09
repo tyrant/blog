@@ -30,6 +30,7 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
     it { expect(response.body).to include 'Tell me when it’s back' }
     it { expect(response.body).to include 'Charlie instead falls in love' }
     it { expect(response.body).to include 'A total blast to read!' }
+    it { expect(response.body).to include 'All reviews of the novels' }
     it { expect(response.body).to_not include 'B0CNXPRP6R' }
   end
 
@@ -37,8 +38,49 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
     before { get "#{series}/part-one-the-knights-of-raw-phwoar" }
 
     it { expect(response.body).to include 'Read it free' }
-    it { expect(response.body).to_not include 'A total blast to read!' }
     it { expect(response.body).to_not include 'Tell me when it’s back' }
+  end
+
+  describe "a part's review" do
+    let(:html) { Nokogiri::HTML(response.body) }
+    let(:blast) { SubstackQuotation.find_by!(quotation: 'A total blast to read!') }
+    let!(:later) do
+      SubstackQuotation.create!(quotation: 'Holy balls, a Sex Commando!', platform: 'none', topics: %w[novels])
+    end
+
+    before do
+      SubstackQuotation.create!(quotation: 'Terrible advice.', platform: 'none', topics: %w[advice])
+      get "#{series}/part-four-the-praetorian-prostitutes"
+    end
+
+    it 'shows one review of the novels, whichever part it is about' do
+      expect(html.css('turbo-frame#novel-review blockquote').size).to eq 1
+      expect(html.at_css('turbo-frame#novel-review blockquote').text).to match(/A total blast|Holy balls/)
+    end
+
+    it { expect(response.body).to_not include 'Terrible advice.' }
+    it { expect(html.at_css('turbo-frame#novel-review')['target']).to eq '_top' }
+    it { expect(html.at_css('turbo-frame#novel-review .rd-review-steps a:not([rel])').text).to eq 'All reviews of the novels' }
+    it { expect(html.css('turbo-frame#novel-review .rd-review-steps a[rel]').map { it['data-turbo-frame'] }).to eq ['novel-review'] }
+
+    it 'steps to the review either side of it' do
+      steps = html.css('turbo-frame#novel-review .rd-review-steps a[rel]').to_h { [it['rel'], it['href']] }
+      expect(steps).to eq('next' => "/reviews/#{later.id}").or eq('prev' => "/reviews/#{blast.id}")
+    end
+  end
+
+  describe 'the next review, asked for by the panel' do
+    let(:html) { Nokogiri::HTML(response.body) }
+    let(:blast) { SubstackQuotation.find_by!(quotation: 'A total blast to read!') }
+    let!(:later) do
+      SubstackQuotation.create!(quotation: 'Holy balls, a Sex Commando!', platform: 'none', topics: %w[novels])
+    end
+
+    before { get "/reviews/#{later.id}", headers: { 'Turbo-Frame' => 'novel-review' } }
+
+    it { expect(html.at_css('turbo-frame#novel-review blockquote').text).to eq '“Holy balls, a Sex Commando!”' }
+    it { expect(html.at_css('turbo-frame#novel-review .rd-review-steps a[rel="prev"]')['href']).to eq "/reviews/#{blast.id}" }
+    it { expect(html.at_css('h1')).to be_nil }
   end
 
   describe 'a part back in stores' do

@@ -36,7 +36,9 @@
         <p class="rd-fine">This part is between stores while it moves to new ones. It’ll be back soon.</p>
       <% end %>
 
-      <%= render "redesign/books/praise", quotations: @part_quotations %>
+      <% if @review %>
+        <%= render "redesign/books/review", quotation: @review, spot: @review_spot, topic: "novels" %>
+      <% end %>
     </div>
   </section>
 

@@ -151,6 +151,17 @@ class SubstackQuotation < ApplicationRecord
     on_reviews_pages.about(topic).includes(:substack_user).by_position
   end
 
+  # Where a quotation sits on a topic's Reviews list: the ones either side of
+  # it, and how many come before it.
+  ReviewsSpot = Struct.new(:previous, :next, :index)
+
+  def reviews_spot(topic)
+    siblings = self.class.for_reviews_page(topic)
+    ReviewsSpot.new(siblings.placed_before(self).reorder(position: :desc, id: :desc).first,
+                    siblings.placed_after(self).first,
+                    siblings.placed_before(self).count)
+  end
+
   # Quotations about one part of the novel: tagged novels, and linking to its
   # page under "Its link" in the admin form.
   def self.about_part(part)

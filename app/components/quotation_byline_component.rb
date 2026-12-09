@@ -6,10 +6,8 @@
 class QuotationBylineComponent < ViewComponent::Base
   PHOTO_PX = 96 # fetched size; shown at 40px, so sharp on high-density screens
 
-  # source: false leaves out where it was said, e.g. on the page it's about.
-  def initialize(quotation:, source: true)
+  def initialize(quotation:)
     @quotation = quotation
-    @show_source = source
   end
 
   attr_reader :quotation
@@ -47,8 +45,6 @@ class QuotationBylineComponent < ViewComponent::Base
   # Where it was said: the comment on its platform ("Substack ↗"), else what
   # the quotation is about ("Part 1: …"), else nil.
   def source
-    return unless @show_source
-
     if quotation.platform_name && (url = https(quotation.comment_url))
       link_to("#{quotation.platform_name} ↗", url, target: "_blank", rel: "noopener")
     elsif quotation.post_title.present? && !quotation.on_substack?
