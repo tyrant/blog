@@ -959,30 +959,6 @@ html.redesign .rd-strip__tbd { display: grid; place-items: center; background: v
 html.redesign .rd-strip__item[aria-current="page"] img { outline: 4px solid var(--rd-red); outline-offset: 3px; }
 html.redesign .rd-strip__item small { color: var(--rd-muted); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
 
-html.redesign .rd-praise-grid__title { margin: 0 0 1.25rem; font: 2rem/1.1 var(--rd-head); }
-html.redesign .rd-praise-grid__more { margin: 1.5rem 0 0; }
-
-html.redesign .rd-praise-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1.1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-html.redesign .rd-praise-grid li {
-  padding: 1.1rem;
-  background: var(--rd-card);
-  color: var(--rd-ink);
-  border: var(--rd-bw) solid var(--rd-line);
-  border-radius: var(--rd-r);
-  box-shadow: var(--rd-shadow-sm);
-}
-
-html.redesign .rd-praise-grid blockquote { margin: 0; font-size: 1.05rem; font-weight: 600; }
-html.redesign .rd-praise-grid blockquote p { margin: 0; }
-
 /* Archive */
 html.redesign .rd-archive__head p { margin: -0.6rem 0 0; color: var(--rd-muted); font-size: 1.05rem; }
 html.redesign .rd-archive__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 1.5rem 0 1.25rem; }

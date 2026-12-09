@@ -15,11 +15,23 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
   end
 
   describe 'the series page' do
-    before { get series }
+    let(:html) { Nokogiri::HTML(response.body) }
+
+    before do
+      SubstackQuotation.create!(quotation: 'Holy balls, a Sex Commando!', platform: 'none', topics: %w[novels])
+      SubstackQuotation.create!(quotation: 'Terrible advice.', platform: 'none', topics: %w[advice])
+      get series
+    end
 
     it { expect(response.body).to include 'rd-parts' }
-    it { expect(response.body).to include 'What people say' }
-    it { expect(response.body).to include 'A total blast to read!' }
+
+    it 'shows the reviews of the novels' do
+      expect(html.css('.rd-qband .rd-quote blockquote').map(&:text))
+        .to contain_exactly('#1: “A total blast to read!”', '#2: “Holy balls, a Sex Commando!”')
+    end
+
+    it { expect(html.at_css('.rd-qband [data-carousel-target="toggle"]')).to be_present }
+    it { expect(html.at_css('.rd-qband a.rd-quotes__all')['href']).to eq '/reviews?type=novels' }
   end
 
   describe 'a part waiting to go back into stores' do

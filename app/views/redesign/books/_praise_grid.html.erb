@@ -1,8 +1,0 @@
-<ul class="rd-praise-grid">
-  <% quotations.each do |quotation| %>
-    <li>
-      <blockquote><p>“<%= quotation.quotation.to_s.squish %>”</p></blockquote>
-      <%= render QuotationBylineComponent.new(quotation: quotation) %>
-    </li>
-  <% end %>
-</ul>

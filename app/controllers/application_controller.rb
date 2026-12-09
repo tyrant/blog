@@ -3,8 +3,7 @@ class ApplicationController < ActionController::Base
   include RedesignPreview
 
   NavItem = Struct.new(:key, :label, :path, :children, :options)
-  SERIES_QUOTATIONS = 6 # on the series page's "What people say"
-  PART_QUOTATIONS = 50 # in a part page's carousel
+  NOVEL_QUOTATIONS = 50 # in the series and part pages' carousels
 
   before_action :unstringly_type_nsfw_cookies
   before_action :instanceify_nsfw_cookies
@@ -51,13 +50,10 @@ class ApplicationController < ActionController::Base
   def render_redesigned_book_page
     @wide_bg = true
     @parts = BookPart.all
-    if action_name == "apocalypse"
-      @novel_quotations = SubstackQuotation.for_reviews_page("novels").limit(SERIES_QUOTATIONS)
-      return render("redesign/books/series")
-    end
+    @quotations = SubstackQuotation.for_carousel(NOVEL_QUOTATIONS, topic: "novels")
+    return render("redesign/books/series") if action_name == "apocalypse"
 
     @part = BookPart.find(action_name)
-    @quotations = SubstackQuotation.for_carousel(PART_QUOTATIONS, topic: "novels")
     render "redesign/books/part"
   end
 
