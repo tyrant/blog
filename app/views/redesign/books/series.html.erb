@@ -20,6 +20,9 @@
     <div class="rd-wrap">
       <h2 id="praise-heading" class="rd-praise-grid__title">What people say</h2>
       <%= render "redesign/books/praise_grid", quotations: @novel_quotations %>
+      <p class="rd-praise-grid__more">
+        <%= link_to reviews_page_path(type: "novels"), class: "rd-btn rd-btn--ghost" do %>All reviews of the novels <span aria-hidden="true">›</span><% end %>
+      </p>
     </div>
   </section>
 <% end %>

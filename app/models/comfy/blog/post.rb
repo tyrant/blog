@@ -82,6 +82,14 @@ class Comfy::Blog::Post < ActiveRecord::Base
       &.url || ''
   end
 
+  # The post whose Substack copy is at url, e.g. the post a Substack comment was left on.
+  def self.mirrored_on_substack_at(url)
+    return if url.blank?
+
+    joins(categorizations: :category)
+      .find_by(comfy_cms_categories: { label: "Substack" }, comfy_cms_categorizations: { url: url })
+  end
+
   # Public cross-link to this post's Substack mirror — only once published (a
   # /p/ URL; unpublished categorizations hold the draft editor URL instead).
   def substack_url

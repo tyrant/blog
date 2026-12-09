@@ -2,6 +2,7 @@
 <html lang="en" class="<%= reading_settings.html_classes.join(" ") %>" style="<%= reading_settings.html_style %>" data-theme="<%= reading_settings.theme %>">
   <head>
     <title><%= content_for?(:title) ? yield(:title) : "Mikey Clarke" %></title>
+    <%= yield :head %>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>

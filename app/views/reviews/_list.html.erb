@@ -1,0 +1,14 @@
+<ul class="rd-reviews">
+  <% quotations.each do |quotation| %>
+    <li class="rd-box">
+      <blockquote><p><%= quotation.quotation.to_s.squish %></p></blockquote>
+      <div class="rd-reviews__foot">
+        <%= render QuotationBylineComponent.new(quotation: quotation) %>
+        <%= link_to review_page_path(quotation), class: "rd-reviews__link", title: "This review on its own page" do %>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+          <span class="sr-only">This review on its own page</span>
+        <% end %>
+      </div>
+    </li>
+  <% end %>
+</ul>

@@ -1,0 +1,21 @@
+<% content_for :title, "Reviews · Mikey Clarke" %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <h1 class="rd-sec">Reviews</h1>
+    <p class="rd-page__lede">What people have said about the novels and the TERRIBLE advice.</p>
+    <%= render "reviews/topics" %>
+
+    <% @sections.each do |section| %>
+      <% next if section.quotations.empty? %>
+      <% topic = review_topic(section.topic) %>
+      <h2 class="rd-sec rd-sec--sub"><%= topic.heading %></h2>
+      <%= render "reviews/list", quotations: section.quotations %>
+      <% if section.total > section.quotations.size %>
+        <p class="rd-reviews__more">
+          <%= link_to reviews_page_path(type: section.topic), class: "rd-btn" do %>All <%= section.total %> <%= topic.noun %> <span aria-hidden="true">›</span><% end %>
+        </p>
+      <% end %>
+    <% end %>
+  </div>
+</section>

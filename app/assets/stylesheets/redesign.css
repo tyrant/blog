@@ -951,6 +951,7 @@ html.redesign .rd-strip__item[aria-current="page"] img { outline: 4px solid var(
 html.redesign .rd-strip__item small { color: var(--rd-muted); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
 
 html.redesign .rd-praise-grid__title { margin: 0 0 1.25rem; font: 2rem/1.1 var(--rd-head); }
+html.redesign .rd-praise-grid__more { margin: 1.5rem 0 0; }
 
 html.redesign .rd-praise-grid {
   display: grid;
@@ -1080,6 +1081,36 @@ html.redesign .rd-reviews { columns: 3 17rem; column-gap: 1.1rem; margin: 0; pad
 html.redesign .rd-reviews > li { break-inside: avoid; margin-bottom: 1.1rem; }
 html.redesign .rd-reviews blockquote { margin: 0; font-size: 1.02rem; line-height: 1.5; }
 html.redesign .rd-reviews blockquote p { margin: 0; }
+html.redesign .rd-reviews__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.85rem; }
+html.redesign .rd-reviews__foot .rd-byline { margin: 0; min-inline-size: 0; }
+
+/* The link from a review to its own page. */
+html.redesign .rd-reviews__link {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 2px solid var(--rd-line);
+  border-radius: 50%;
+  background: var(--rd-card);
+  color: var(--rd-muted);
+}
+html.redesign .rd-reviews__link:hover,
+html.redesign .rd-reviews__link:focus-visible { background: var(--rd-yellow); color: var(--rd-on-yellow); }
+html.redesign .rd-reviews__more { margin: 1.25rem 0 0; }
+html.redesign .rd-filter--reviews { margin: 0 0 1.5rem; }
+
+/* One review on its own page. */
+html.redesign .rd-crumbs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 0.6rem; color: var(--rd-muted); font-weight: 700; }
+html.redesign .rd-crumbs a { color: var(--rd-red); }
+html.redesign .rd-review-solo { max-inline-size: 44rem; margin: 0; padding: 1.75rem 2rem; }
+html.redesign .rd-review-solo blockquote { margin: 0; font-size: 1.3rem; line-height: 1.55; }
+html.redesign .rd-review-solo blockquote p { line-height: inherit; }
+html.redesign .rd-review-solo .rd-byline { margin-top: 1.25rem; }
+html.redesign .rd-review-solo__about { max-inline-size: 44rem; margin: 1rem 0 0; color: var(--rd-muted); font-weight: 600; }
+html.redesign .rd-review-solo__about a { color: var(--rd-red); font-weight: 700; }
+html.redesign .rd-review-steps { justify-content: flex-start; max-inline-size: 44rem; }
 
 /* A quotation's author: photo, name and where they said it. */
 html.redesign .rd-byline { display: flex; align-items: center; gap: 0.65rem; margin: 0.85rem 0 0; text-align: left; }

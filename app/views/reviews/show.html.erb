@@ -1,0 +1,41 @@
+<% topic = review_topic(@topic) %>
+<% name = @quotation.author_display_name || "a reader" %>
+<% summary = truncate(@quotation.quotation.to_s.squish, length: 200, separator: " ") %>
+<% content_for :title, "What #{name} said · Reviews · Mikey Clarke" %>
+<% content_for :head do %>
+  <%= tag.meta name: "description", content: summary %>
+  <%= tag.meta property: "og:type", content: "article" %>
+  <%= tag.meta property: "og:title", content: "What #{name} said" %>
+  <%= tag.meta property: "og:description", content: summary %>
+  <%= tag.meta property: "og:url", content: review_page_url(@quotation) %>
+  <%= tag.link rel: "canonical", href: review_page_url(@quotation) %>
+<% end %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <nav class="rd-crumbs" aria-label="Breadcrumb">
+      <%= link_to "Reviews", reviews_page_path %>
+      <span aria-hidden="true">›</span>
+      <%= link_to topic.heading, reviews_page_path(type: @topic, page: (@list_page if @list_page > 1)) %>
+    </nav>
+    <h1 class="rd-sec">What <%= name %> said</h1>
+
+    <figure class="rd-box rd-review-solo">
+      <blockquote><%= simple_format(@quotation.quotation.to_s.strip) %></blockquote>
+      <figcaption><%= render QuotationBylineComponent.new(quotation: @quotation) %></figcaption>
+    </figure>
+    <% if (about = review_about_link(@quotation, @about_post)) %>
+      <p class="rd-review-solo__about">About <%= about %></p>
+    <% end %>
+
+    <nav class="rd-pager rd-review-steps" aria-label="More <%= topic.noun %>">
+      <% if @previous %>
+        <%= link_to review_page_path(@previous), class: "rd-pager__step", rel: "prev" do %><span aria-hidden="true">‹</span> Previous<% end %>
+      <% end %>
+      <%= link_to "All #{topic.noun}", reviews_page_path(type: @topic, page: (@list_page if @list_page > 1)), class: "rd-pager__step" %>
+      <% if @next %>
+        <%= link_to review_page_path(@next), class: "rd-pager__step", rel: "next" do %>Next <span aria-hidden="true">›</span><% end %>
+      <% end %>
+    </nav>
+  </div>
+</section>

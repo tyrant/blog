@@ -290,6 +290,20 @@ RSpec.describe SubstackQuotation do
 
     it { expect(texts).to eq ['First', 'Second', 'Not shared', 'On both', 'Offline'] }
     it { expect(described_class.for_reviews_page('novels').map(&:quotation)).to eq ['On a novel', 'On both'] }
+
+    context 'with a quotation on no topic' do
+      before { quote('Untagged', 8, topics: []) }
+
+      it { expect(described_class.on_reviews_pages.map(&:quotation)).to_not include 'Untagged', 'Mine' }
+      it { expect(described_class.on_reviews_pages.map(&:quotation)).to include 'First', 'Offline' }
+    end
+
+    describe 'stepping through the order' do
+      let(:second) { described_class.find_by!(quotation: 'Second') }
+
+      it { expect(described_class.for_reviews_page('advice').placed_before(second).map(&:quotation)).to eq ['First'] }
+      it { expect(described_class.for_reviews_page('advice').placed_after(second).map(&:quotation)).to eq ['Not shared', 'On both', 'Offline'] }
+    end
   end
 
   describe '.about_part' do

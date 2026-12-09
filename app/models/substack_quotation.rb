@@ -131,14 +131,24 @@ class SubstackQuotation < ApplicationRecord
       .first(count)
   end
 
-  # Quotations on one topic for the site's Reviews page, not by Mikey himself, in
-  # the order set on the admin Quotations page. Unticking Share leaves them here.
-  REVIEWS_PAGE_LIMIT = 200
-
-  def self.for_reviews_page(topic)
-    about(topic).left_joins(:substack_user)
+  # What the site's Reviews pages list: quotations with a topic, not by Mikey
+  # himself. Unticking Share leaves them there.
+  scope :on_reviews_pages, lambda {
+    where("cardinality(substack_quotations.topics) > 0").left_joins(:substack_user)
       .where("substack_users.handle IS DISTINCT FROM ?", SiteLinks::SUBSTACK_HANDLE)
-      .includes(:substack_user).by_position.limit(REVIEWS_PAGE_LIMIT)
+  }
+  # Either side of a quotation in the manual order, for stepping through them.
+  scope :placed_before, lambda { |quotation|
+    where("(substack_quotations.position, substack_quotations.id) < (?, ?)", quotation.position, quotation.id)
+  }
+  scope :placed_after, lambda { |quotation|
+    where("(substack_quotations.position, substack_quotations.id) > (?, ?)", quotation.position, quotation.id)
+  }
+
+  # One topic's quotations for the site's Reviews pages, in the order set on the
+  # admin Quotations page.
+  def self.for_reviews_page(topic)
+    on_reviews_pages.about(topic).includes(:substack_user).by_position
   end
 
   # Quotations about one part of the novel: tagged novels, and linking to its

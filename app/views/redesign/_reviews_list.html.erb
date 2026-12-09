@@ -1,8 +1,0 @@
-<ul class="rd-reviews">
-  <% quotations.each do |quotation| %>
-    <li class="rd-box">
-      <blockquote><p><%= quotation.quotation.to_s.squish %></p></blockquote>
-      <%= render QuotationBylineComponent.new(quotation: quotation) %>
-    </li>
-  <% end %>
-</ul>

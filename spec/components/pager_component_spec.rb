@@ -21,6 +21,16 @@ RSpec.describe PagerComponent, type: :component do
     it { expect(page).to have_css 'a[rel="next"]' }
   end
 
+  context 'when rendered for another list' do
+    before do
+      render_inline described_class.new(current: 2, total: 3, params: { type: 'novels' }, route: :reviews_page_path,
+                                        labels: %w[Previous Next])
+    end
+
+    it { expect(page).to have_css 'a[rel="prev"][href="/reviews?type=novels"]', text: 'Previous' }
+    it { expect(page).to have_css 'a[rel="next"][href="/reviews?page=3&type=novels"]', text: 'Next' }
+  end
+
   context 'with a single page' do
     before { render_inline described_class.new(current: 1, total: 1) }
 

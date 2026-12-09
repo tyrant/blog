@@ -1,0 +1,7 @@
+<% current = local_assigns[:current] %>
+<nav class="rd-filter rd-filter--reviews" aria-label="Review topics">
+  <%= link_to "All", reviews_page_path, aria: { current: current ? nil : "page" } %>
+  <% ReviewsHelper::REVIEW_TOPICS.each do |key, topic| %>
+    <%= link_to topic.heading, reviews_page_path(type: key), aria: { current: current == key ? "page" : nil } %>
+  <% end %>
+</nav>

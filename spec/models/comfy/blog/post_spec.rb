@@ -317,6 +317,16 @@ RSpec.describe Comfy::Blog::Post, type: :model do
     end
   end
 
+  describe '.mirrored_on_substack_at' do
+    let(:url) { 'https://mikeyclarke.substack.com/p/hi' }
+
+    before { create :categorization, category: create(:category, label: 'Substack', site: site), categorized: post, url: url }
+
+    it { expect(described_class.mirrored_on_substack_at(url)).to eq post }
+    it { expect(described_class.mirrored_on_substack_at('https://mikeyclarke.substack.com/p/bye')).to be_nil }
+    it { expect(described_class.mirrored_on_substack_at(nil)).to be_nil }
+  end
+
   describe '#medium_url' do
     subject { post.medium_url }
 

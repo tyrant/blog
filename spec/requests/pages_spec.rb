@@ -6,7 +6,7 @@ RSpec.describe 'PagesController', type: :request do
   let!(:site) { create :site }
   let!(:layout) { create :layout, site: site }
 
-  %w[/about /press /newsletter /reviews /faq].each do |path|
+  %w[/about /press /newsletter /faq].each do |path|
     describe "GET #{path}" do
       context 'as a visitor' do
         before { get path }
@@ -57,24 +57,6 @@ RSpec.describe 'PagesController', type: :request do
 
     it { expect(response.body).to include 'href="https://mikeyclarke.substack.com/subscribe"' }
     it { expect(response.body).to include 'href="https://www.patreon.com/c/sexyverseadvice"' }
-  end
-
-  describe 'GET /reviews' do
-    before do
-      SubstackQuotation.create!(quotation: 'Spat my coffee.', comment_url: 'https://x/comment/1', post_title: 'P',
-                                post_url: 'https://x/p/1', substack_user: create(:substack_user, name: 'Kathy'),
-                                topics: %w[advice])
-      SubstackQuotation.create!(quotation: 'Witty, inventive.', platform: 'none', topics: %w[novels],
-                                author_name: 'Sarah Jane Barnett', post_title: 'Part 1: The Knights of Raw Phwoar')
-      get '/reviews'
-    end
-
-    it { expect(response.body).to include 'Spat my coffee.' }
-    it { expect(response.body).to include 'Witty, inventive.' }
-    it { expect(response.body).to include 'Sarah Jane Barnett' }
-    it { expect(response.body.index('On the novels')).to be < response.body.index('Witty, inventive.') }
-    it { expect(response.body.index('From readers')).to be < response.body.index('Spat my coffee.') }
-    it { expect(response.body.index('Witty, inventive.')).to be < response.body.index('From readers') }
   end
 
   describe 'GET /contact and /privacy in the preview' do

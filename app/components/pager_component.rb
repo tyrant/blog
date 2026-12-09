@@ -1,15 +1,18 @@
 # frozen_string_literal: true
 
-# Numbered pages for the archive: first, last, and the current page with its
-# neighbours, with gaps between. Keeps the topic and search in every link.
+# Numbered pages for a list: first, last, and the current page with its
+# neighbours, with gaps between. Keeps the list's filters in every link.
+# Defaults to the blog archive, newest first.
 class PagerComponent < ViewComponent::Base
-  def initialize(current:, total:, params: {})
+  def initialize(current:, total:, params: {}, route: :comfy_blog_posts_path, labels: %w[Newer Older])
     @current = current
     @total = total
     @params = params.compact_blank
+    @route = route
+    @previous_label, @next_label = labels
   end
 
-  attr_reader :current, :total
+  attr_reader :current, :total, :previous_label, :next_label
 
   def render?
     total > 1
@@ -24,6 +27,6 @@ class PagerComponent < ViewComponent::Base
   end
 
   def page_path(number)
-    helpers.comfy_blog_posts_path(@params.merge(page: (number if number > 1)).compact)
+    helpers.public_send(@route, @params.merge(page: (number if number > 1)).compact)
   end
 end

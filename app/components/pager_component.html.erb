@@ -1,6 +1,6 @@
 <nav class="rd-pager" aria-label="Pages">
   <% if current > 1 %>
-    <%= link_to page_path(current - 1), class: "rd-pager__step", rel: "prev" do %><span aria-hidden="true">‹</span> Newer<% end %>
+    <%= link_to page_path(current - 1), class: "rd-pager__step", rel: "prev" do %><span aria-hidden="true">‹</span> <%= previous_label %><% end %>
   <% end %>
   <ol>
     <% pages.each do |page| %>
@@ -12,6 +12,6 @@
     <% end %>
   </ol>
   <% if current < total %>
-    <%= link_to page_path(current + 1), class: "rd-pager__step", rel: "next" do %>Older <span aria-hidden="true">›</span><% end %>
+    <%= link_to page_path(current + 1), class: "rd-pager__step", rel: "next" do %><%= next_label %> <span aria-hidden="true">›</span><% end %>
   <% end %>
 </nav>

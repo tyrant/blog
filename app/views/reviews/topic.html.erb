@@ -1,0 +1,21 @@
+<% topic = review_topic(@topic) %>
+<% content_for :title, "#{topic.heading} · Reviews · Mikey Clarke" %>
+
+<section class="rd-section">
+  <div class="rd-wrap rd-page">
+    <h1 class="rd-sec"><%= topic.heading %></h1>
+    <p class="rd-page__lede"><%= topic.lede %></p>
+    <%= render "reviews/topics", current: @topic %>
+
+    <% if @quotations.any? %>
+      <p class="rd-archive__count">
+        <%= @quotations.offset_value + 1 %>–<%= @quotations.offset_value + @quotations.size %> of <%= @quotations.total_count %> <%= topic.noun %>
+      </p>
+      <%= render "reviews/list", quotations: @quotations %>
+      <%= render PagerComponent.new(current: @quotations.current_page, total: @quotations.total_pages,
+                                    params: { type: @topic }, route: :reviews_page_path, labels: %w[Previous Next]) %>
+    <% else %>
+      <p class="rd-archive__empty">No <%= topic.noun %> yet. <%= link_to "See every review", reviews_page_path %></p>
+    <% end %>
+  </div>
+</section>

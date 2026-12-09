@@ -7,7 +7,8 @@ Rails.application.routes.draw do
   get "about", to: "pages#about", as: :about_page
   get "press", to: "pages#press", as: :press_page
   get "newsletter", to: "pages#newsletter", as: :newsletter_page
-  get "reviews", to: "pages#reviews", as: :reviews_page
+  get "reviews", to: "reviews#index", as: :reviews_page
+  get "reviews/:id", to: "reviews#show", as: :review_page, constraints: { id: /\d+/ }
   get "faq", to: "pages#faq", as: :faq_page
   resources :landing, only: [:index] do
     collection do
