@@ -3,7 +3,7 @@ class PostsController < Comfy::Blog::PostsController
 
   helper_method :admin_authenticated?
 
-  QUOTATIONS = 8
+  QUOTATIONS = 50
 
   def index
     return redesign_index if redesign? && !request.format.rss?

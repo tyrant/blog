@@ -5,7 +5,7 @@
 # still gets the old redirect to the series page.
 class HomeController < Comfy::Cms::BaseController
   LATEST = 11
-  QUOTATIONS = 8
+  QUOTATIONS = 50
 
   def show
     return redirect_to apocalypse_path unless redesign?

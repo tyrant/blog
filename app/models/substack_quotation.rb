@@ -44,6 +44,9 @@ class SubstackQuotation < ApplicationRecord
   PLACES_JOIN = "INNER JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY position, id) AS place " \
                 "FROM substack_quotations) places ON places.id = substack_quotations.id"
 
+  # Loads each quotation's place (see #place) alongside it.
+  scope :with_places, -> { joins(PLACES_JOIN).select("substack_quotations.*", "places.place") }
+
   def self.search(term)
     words = term.to_s.split
     return all if words.empty?
@@ -122,8 +125,9 @@ class SubstackQuotation < ApplicationRecord
   # carousel, from readers (not Mikey himself) and distinct by quote text.
   CAROUSEL_MAX_LENGTH = 300
 
+  # Each comes with its place, the number the admin list shows it by.
   def self.for_carousel(count)
-    shareable.left_joins(:substack_user)
+    shareable.left_joins(:substack_user).with_places
       .where("substack_users.handle IS DISTINCT FROM ?", SiteLinks::SUBSTACK_HANDLE)
       .where("char_length(substack_quotations.quotation) <= ?", CAROUSEL_MAX_LENGTH)
       .includes(:substack_user).order(Arel.sql("RANDOM()")).limit(count * 3).to_a
@@ -203,6 +207,16 @@ class SubstackQuotation < ApplicationRecord
 
   def on_substack?
     platform == "substack"
+  end
+
+  # Its 1-based place in the admin list's manual order, when loaded with_places.
+  def place
+    self[:place] if has_attribute?(:place)
+  end
+
+  # Whether the site's Reviews pages list it, so it has a page of its own there.
+  def on_reviews_pages?
+    topics.present? && substack_user&.handle != SiteLinks::SUBSTACK_HANDLE
   end
 
   # The platform for an "on Medium ↗" link, or nil for a quotation from nowhere online.

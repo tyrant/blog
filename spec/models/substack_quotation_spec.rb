@@ -267,6 +267,27 @@ RSpec.describe SubstackQuotation do
     end
 
     it { expect(texts).to match_array ['From a reader', 'From nobody in particular'] }
+
+    it 'numbers each by its place in the whole manual order' do
+      places = described_class.for_carousel(10).to_h { |quotation| [quotation.quotation, quotation.place] }
+      expect(places).to eq('From a reader' => 1, 'From nobody in particular' => 2)
+    end
+  end
+
+  describe '#place' do
+    it 'is nil unless loaded with places' do
+      expect(described_class.create!(quotation: 'a', platform: 'none').place).to be_nil
+    end
+  end
+
+  describe '#on_reviews_pages?' do
+    def quote(topics, author: nil)
+      described_class.new(quotation: 'a', platform: 'none', topics: topics, substack_user: author)
+    end
+
+    it { expect(quote(%w[advice])).to be_on_reviews_pages }
+    it { expect(quote([])).not_to be_on_reviews_pages }
+    it { expect(quote(%w[advice], author: SubstackUser.new(handle: SiteLinks::SUBSTACK_HANDLE))).not_to be_on_reviews_pages }
   end
 
   describe '.for_reviews_page' do
