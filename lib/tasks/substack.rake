@@ -23,6 +23,13 @@ namespace :substack do
     warn "[substack:seed_footer] skipped: #{e.message}"
   end
 
+  desc "Store quotation authors' most popular posts now (daily job; each author is rechecked weekly)"
+  task author_top_posts: :environment do
+    QuotationAuthorTopPostsJob.perform_now
+    checked = SubstackUser.where.not(top_posts_checked_at: nil)
+    puts "#{checked.count} authors checked, #{checked.where("jsonb_array_length(top_posts) > 0").count} with posts."
+  end
+
   desc "Scrape every Substack-linked post for its tags and mirror them into Comfy Tags"
   task import_tags: :environment do
     result = Substack::TagImporter.execute(progress: ->(msg) { puts msg })

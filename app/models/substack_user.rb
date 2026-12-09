@@ -100,6 +100,11 @@ class SubstackUser < ApplicationRecord
     "https://substack.com/@#{handle}" if handle.present?
   end
 
+  # One of their most popular posts (QuotationAuthorTopPostsJob), or nil.
+  def random_top_post_url
+    Array(top_posts).sample&.dig("url").presence
+  end
+
   # How the user reads in an admin picker: name and handle when known, else whatever identifies them.
   def select_label
     at_handle = "@#{handle}" if handle.present?

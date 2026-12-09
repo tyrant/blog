@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_09_000003) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_10_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -520,6 +520,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_09_000003) do
     t.string "pronouns", default: "they/them", null: false
     t.boolean "favourite", default: false, null: false
     t.string "photo_url"
+    t.jsonb "top_posts", default: [], null: false
+    t.datetime "top_posts_checked_at"
     t.index "lower((handle)::text)", name: "index_substack_users_on_lower_handle", unique: true, where: "(handle IS NOT NULL)"
     t.index ["favourite"], name: "index_substack_users_on_favourite", where: "favourite"
     t.index ["user_id"], name: "index_substack_users_on_user_id", unique: true, where: "(user_id IS NOT NULL)"

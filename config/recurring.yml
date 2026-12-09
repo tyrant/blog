@@ -25,6 +25,9 @@ production:
   quotation_author_photos:
     class: QuotationAuthorPhotosJob
     schedule: every hour at minute 41
+  quotation_author_top_posts:
+    class: QuotationAuthorTopPostsJob
+    schedule: every day at 5:17am
   refresh_substack_favourites:
     class: RefreshSubstackFavouritesJob
     schedule: every day at 7am

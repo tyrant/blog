@@ -179,6 +179,11 @@ RSpec.describe Substack::Client do
       expect(client.archive_page('a b')['posts']).to eq [{ 'id' => 1 }]
     end
 
+    it "reads another publication's most popular posts" do
+      stub_json('https://eva.substack.com/api/v1/archive?sort=top&limit=12', 'posts' => [{ 'id' => 2 }])
+      expect(client.top_posts('eva')['posts']).to eq [{ 'id' => 2 }]
+    end
+
     it 'reads all of a post’s comments from the publication' do
       stub_json('https://pub.substack.com/api/v1/post/7/comments?all_comments=true&sort=oldest_first', 'comments' => [])
       expect(client.post_comments(7)).to eq('comments' => [])

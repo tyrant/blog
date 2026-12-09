@@ -109,6 +109,12 @@ module Substack
       request(Net::HTTP::Get.new(pub_uri(path)))
     end
 
+    # Another publication's most popular posts, as its archive's "Top" tab ranks
+    # them: { "posts" }. Works for custom-domain publications too.
+    def top_posts(subdomain, limit: 12)
+      request(Net::HTTP::Get.new(reader_uri(subdomain, "/api/v1/archive?sort=top&limit=#{Integer(limit)}")))
+    end
+
     # Every comment on one of the publication's posts, each with nested "children".
     def post_comments(post_id)
       request(Net::HTTP::Get.new(pub_uri("/api/v1/post/#{Integer(post_id)}/comments?all_comments=true&sort=oldest_first")))

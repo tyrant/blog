@@ -124,6 +124,23 @@ RSpec.describe Substack::Blizzard::QuotationNote do
 
     it { expect(node['type']).to eq 'paragraph' }
     it { expect(node['content']).to eq described_class.attribution_nodes(quote) }
+
+    context "when the author's most popular posts are known" do
+      subject(:node) { described_class.attribution(quote(substack_user: eva)) }
+
+      let(:eva) do
+        create(:substack_user, name: 'Eva', handle: 'eva', user_id: 69847396,
+                               top_posts: [{ 'url' => 'https://eva.substack.com/p/one', 'title' => 'One' },
+                                           { 'url' => 'https://eva.substack.com/p/two', 'title' => 'Two' }])
+      end
+
+      it 'sends them some love with one of those posts' do
+        expect(node['content'][6]).to eq('type' => 'text', 'text' => ", do check 'em out and/or send them some love: ")
+        expect(node['content'][7]['text']).to eq(node['content'][7].dig('marks', 0, 'attrs', 'href'))
+        expect(node['content'][7]['text']).to be_in %w[https://eva.substack.com/p/one https://eva.substack.com/p/two]
+        expect(node['content'].size).to eq 8
+      end
+    end
   end
 
   describe '.attribution_nodes' do
@@ -163,6 +180,17 @@ RSpec.describe Substack::Blizzard::QuotationNote do
     describe 'when no quantity is configured' do
       before { allow(SubstackSyncConfig).to receive(:instance).and_return(instance_double(SubstackSyncConfig, subtitle_variables: {})) }
       it { expect(nodes[0]['text']).to eq ' of thanks to the ' }
+    end
+
+    describe 'with a post to send them to' do
+      subject(:nodes) do
+        described_class.attribution_nodes(quote(substack_user: create(:substack_user, name: 'Eva', pronouns: 'she/her')),
+                                          love_link: 'https://eva.substack.com/p/one')
+      end
+
+      it { expect(nodes[6]).to eq('type' => 'text', 'text' => ', do check her out and/or send her some love: ') }
+      it { expect(nodes[7]).to eq('type' => 'text', 'text' => 'https://eva.substack.com/p/one',
+                                   'marks' => [{ 'type' => 'link', 'attrs' => { 'href' => 'https://eva.substack.com/p/one' } }]) }
     end
 
     describe 'when the author is she/her' do

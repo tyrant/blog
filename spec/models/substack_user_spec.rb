@@ -51,6 +51,11 @@ RSpec.describe SubstackUser do
     end
   end
 
+  describe '#random_top_post_url' do
+    it { expect(build(:substack_user).random_top_post_url).to be_nil }
+    it { expect(build(:substack_user, top_posts: [{ 'url' => 'https://e.substack.com/p/a' }]).random_top_post_url).to eq 'https://e.substack.com/p/a' }
+  end
+
   describe '#profile_url' do
     it { expect(build(:substack_user, handle: 'eva').profile_url).to eq 'https://substack.com/@eva' }
     it { expect(build(:substack_user, handle: nil).profile_url).to be_nil }

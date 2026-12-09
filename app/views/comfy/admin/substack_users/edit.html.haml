@@ -15,6 +15,18 @@
           %span.text-muted= " · #{quotation.post_title}" if quotation.post_title.present?
 
 %section.mt-4
+  %h5 Most popular posts
+  %p.text-muted.small
+    - if @substack_user.top_posts_checked_at
+      Checked #{time_ago_in_words(@substack_user.top_posts_checked_at)} ago; rechecked weekly. Their quotation Notes end “send them some love:” and one of these, at random.
+    - else
+      Not checked yet. Quotation authors with a handle are checked daily, then weekly.
+  - if @substack_user.top_posts.any?
+    %ol.small
+      - @substack_user.top_posts.each do |post|
+        %li= link_to post["title"].presence || post["url"], post["url"], target: "_blank", rel: "noopener"
+
+%section.mt-4
   %h5= pluralize(replies.size, "reply")
   - if replies.any?
     %ul.small

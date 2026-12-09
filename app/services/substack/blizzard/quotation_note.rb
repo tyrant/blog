@@ -90,17 +90,21 @@ module Substack
         }
       end
 
+      # The Note's thanks end with one of the author's most popular posts, at
+      # random, when their top posts are known (QuotationAuthorTopPostsJob).
       def attribution(quotation)
-        { "type" => "paragraph", "content" => attribution_nodes(quotation) }
+        love_link = quotation.substack_user&.random_top_post_url
+        { "type" => "paragraph", "content" => attribution_nodes(quotation, love_link: love_link) }
       end
 
       # "Bags of thanks to the *Most* Spiffy <author>, she's ***cracking***, do
       # check her out and/or send her some love." — two distinct random
-      # compliments, so at least two must be configured. Shared with the Reviews
+      # compliments, so at least two must be configured. With a love_link, it
+      # ends "…send her some love: <love_link>" instead. Shared with the Reviews
       # pages' signature (QuotationBlock.review_signature), which passes the post
       # schema's mark names and a linked-name author in place of the Note
       # schema's and the @mention.
-      def attribution_nodes(quotation, bold: "bold", italic: "italic", author_node: author(quotation))
+      def attribution_nodes(quotation, bold: "bold", italic: "italic", author_node: author(quotation), love_link: nil)
         compliments = random_compliment(n: 2)
         most_complimented = [
             text("Most ",
@@ -108,6 +112,7 @@ module Substack
             text("#{compliments[0].to_s.capitalize} ")
           ]
         wording = pronoun_wording(quotation)
+        send_love = love_link ? "#{wording["send_love"].delete_suffix(".")}: " : wording["send_love"]
 
         [
           text("#{random_quantity&.capitalize} of thanks to the "),
@@ -116,7 +121,8 @@ module Substack
           text(", #{wording["they_are"]} "),
           text(compliments[1],
                marks: [{ 'type' => bold }, { 'type' => italic }]),
-          text(", do #{wording["send_love"]}")
+          text(", do #{send_love}"),
+          *(love_link ? [text(love_link, marks: [link(love_link)])] : [])
         ]
       end
 
