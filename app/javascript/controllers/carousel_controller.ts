@@ -119,9 +119,13 @@ export default class CarouselController extends Controller {
     this.sync()
   }
 
+  // The icon follows the countdown, so it shows play whenever it's stopped, held
+  // or paused. The label follows the reader's choice: what pressing it does.
   private sync(): void {
-    if (this.playing && this.holds.size === 0) this.countdown?.play()
+    const running = this.playing && this.holds.size === 0
+    if (running) this.countdown?.play()
     else this.countdown?.pause()
+    this.toggleTarget.dataset.running = String(running)
   }
 
   private hold(reason: string, on: boolean): void {
@@ -134,7 +138,6 @@ export default class CarouselController extends Controller {
 
   private render(): void {
     this.toggleTarget.setAttribute("aria-label", this.playing ? "Pause quotations" : "Play quotations")
-    this.toggleTarget.dataset.playing = String(this.playing)
   }
 
   // A tap also fires pointerenter, with no pointerleave until the next tap
