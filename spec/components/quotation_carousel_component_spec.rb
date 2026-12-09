@@ -22,6 +22,7 @@ RSpec.describe QuotationCarouselComponent, type: :component do
     it { expect(page).to have_css 'button[aria-label="Next quotation"]' }
     it { expect(page).to have_css '.rd-quotes__nav button:nth-child(2)[data-action="carousel#toggle"][hidden]', visible: :all }
     it { expect(page).to have_css '[data-carousel-interval-value="10000"]' }
+    it { expect(page).to have_css '.rd-quotes__toggle svg.rd-quotes__ring circle[data-carousel-target="ring"]', visible: :all }
   end
 
   context 'with one quotation' do

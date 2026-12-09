@@ -15,8 +15,13 @@
       <button type="button" class="rd-icon" aria-label="Previous quotation" data-action="carousel#previous">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
       </button>
-      <%# Shown once the script runs, since only the script moves the quotations along. %>
+      <%# Shown once the script runs, since only the script moves the quotations along. Its ring is
+          the countdown: the thick arc runs from the moving point clockwise back to 12 o'clock. %>
       <button type="button" class="rd-icon rd-quotes__toggle" aria-label="Pause quotations" data-carousel-target="toggle" data-action="carousel#toggle" hidden>
+        <svg class="rd-quotes__ring" viewBox="0 0 42 42" aria-hidden="true">
+          <circle cx="21" cy="21" r="20.5" stroke-width="1"/>
+          <circle cx="21" cy="21" r="19.5" stroke-width="3" transform="rotate(-90 21 21)" data-carousel-target="ring"/>
+        </svg>
         <svg class="rd-quotes__pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
         <svg class="rd-quotes__play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
       </button>

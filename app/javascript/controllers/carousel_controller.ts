@@ -3,22 +3,25 @@ import { Controller } from "@hotwired/stimulus"
 const PAUSED_KEY = "carousel-paused"
 
 // Steps a scroll-snapping track one slide at a time, wrapping at either end, and
-// moves on by itself every interval until the reader pauses it. It also waits
-// while the pointer rests on a quotation, while a link in one has keyboard
-// focus, and while it's off screen or the tab is hidden. Any scroll, by hand or
-// by button, starts the count again. With motion reduced it starts paused.
+// moves on by itself every interval until the reader pauses it. The countdown
+// is drawn on the play/pause button's ring, and the next slide comes the moment
+// it runs out. It holds where it is while the pointer rests on a quotation,
+// while a link in one has keyboard focus, and while it's off screen or the tab
+// is hidden. Any scroll, by hand or by button, starts it again from full. With
+// motion reduced it starts paused.
 export default class CarouselController extends Controller {
-  static targets = ["track", "toggle"]
+  static targets = ["track", "toggle", "ring"]
   static values = { interval: { type: Number, default: 10000 } }
 
   declare readonly trackTarget: HTMLElement
   declare readonly toggleTarget: HTMLButtonElement
   declare readonly hasToggleTarget: boolean
+  declare readonly ringTarget: SVGCircleElement
   declare readonly intervalValue: number
 
   private playing = false
   private readonly holds = new Set<string>()
-  private timer?: number
+  private countdown?: Animation
   private observer?: IntersectionObserver
 
   connect(): void {
@@ -27,6 +30,7 @@ export default class CarouselController extends Controller {
     this.toggleTarget.hidden = false
     this.playing = !this.still && !this.pausedBefore
     this.render()
+    this.countdown = this.drawCountdown()
 
     const track = this.trackTarget
     track.addEventListener("pointerenter", this.pointerEnter)
@@ -38,11 +42,12 @@ export default class CarouselController extends Controller {
     this.visibilityChange()
     this.observer = new IntersectionObserver(([entry]) => this.hold("offscreen", !entry.isIntersecting))
     this.observer.observe(this.element)
-    this.restart()
+    this.sync()
   }
 
   disconnect(): void {
-    window.clearTimeout(this.timer)
+    this.countdown?.cancel()
+    this.countdown = undefined
     this.observer?.disconnect()
     if (!this.hasToggleTarget) return
 
@@ -55,6 +60,10 @@ export default class CarouselController extends Controller {
     document.removeEventListener("visibilitychange", this.visibilityChange)
   }
 
+  intervalValueChanged(): void {
+    this.countdown?.effect?.updateTiming({ duration: this.intervalValue })
+  }
+
   next(): void {
     this.step(1)
   }
@@ -64,6 +73,7 @@ export default class CarouselController extends Controller {
   }
 
   // The reader's choice, remembered for the quotations on later pages too.
+  // Pausing stops the countdown where it is; playing carries on from there.
   toggle(): void {
     this.playing = !this.playing
     try {
@@ -73,7 +83,7 @@ export default class CarouselController extends Controller {
       // Storage blocked: the choice lasts for this page only.
     }
     this.render()
-    this.restart()
+    this.sync()
   }
 
   private step(direction: number): void {
@@ -86,12 +96,32 @@ export default class CarouselController extends Controller {
     this.restart()
   }
 
-  // Counts a whole interval from now, unless paused or held.
-  private readonly restart = (): void => {
-    window.clearTimeout(this.timer)
-    if (!this.playing || this.holds.size > 0) return
+  // The ring's thick arc runs from a point clockwise back to 12 o'clock. The
+  // animation moves that point all the way round, from 12 o'clock to 12
+  // o'clock, then brings on the next slide.
+  private drawCountdown(): Animation {
+    const length = 2 * Math.PI * this.ringTarget.r.baseVal.value
+    this.ringTarget.style.strokeDasharray = `${length} ${length}`
+    const countdown = this.ringTarget.animate(
+      [{ strokeDashoffset: "0" }, { strokeDashoffset: `${-length}` }],
+      { duration: this.intervalValue, easing: "linear", fill: "both" }
+    )
+    countdown.pause()
+    countdown.onfinish = () => this.step(1)
+    return countdown
+  }
 
-    this.timer = window.setTimeout(() => this.step(1), this.intervalValue)
+  // Back to a full ring, counting down from now unless paused or held.
+  private readonly restart = (): void => {
+    if (!this.countdown) return
+
+    this.countdown.currentTime = 0
+    this.sync()
+  }
+
+  private sync(): void {
+    if (this.playing && this.holds.size === 0) this.countdown?.play()
+    else this.countdown?.pause()
   }
 
   private hold(reason: string, on: boolean): void {
@@ -99,7 +129,7 @@ export default class CarouselController extends Controller {
 
     if (on) this.holds.add(reason)
     else this.holds.delete(reason)
-    this.restart()
+    this.sync()
   }
 
   private render(): void {

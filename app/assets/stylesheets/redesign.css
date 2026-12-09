@@ -636,6 +636,10 @@ html.redesign .rd-quotes__nav .rd-icon { border-color: var(--rd-line); color: va
 html.redesign .rd-quotes__toggle[hidden],
 html.redesign .rd-quotes__toggle[data-playing="true"] .rd-quotes__play,
 html.redesign .rd-quotes__toggle:not([data-playing="true"]) .rd-quotes__pause { display: none; }
+/* The toggle's border is its countdown ring: 3px all round, thinning to 1px behind a point that travels clockwise from 12 o'clock. */
+html.redesign .rd-quotes__nav .rd-quotes__toggle { position: relative; border: 0; }
+html.redesign .rd-quotes__ring { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; fill: none; stroke: var(--rd-line); pointer-events: none; }
+html.redesign .rd-qband .rd-quotes__ring { stroke: currentColor; }
 html.redesign .rd-quote__num { color: inherit; font-weight: 800; }
 html.redesign a.rd-quote__num { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
 html.redesign a.rd-quote__num:hover { text-decoration-thickness: 3px; }
