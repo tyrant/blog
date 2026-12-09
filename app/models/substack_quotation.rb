@@ -121,8 +121,10 @@ class SubstackQuotation < ApplicationRecord
       .first(count)
   end
 
-  # Up to `count` random shareable quotations short enough for the site's
-  # carousel, from readers (not Mikey himself) and distinct by quote text.
+  # Up to `count` random shareable quotations for the site's carousel, from
+  # readers (not Mikey himself) and distinct by quote text. The carousel cuts a
+  # long one to a few lines and links to the rest on its Reviews page, so only
+  # quotations without a topic (and so without that page) must be short.
   CAROUSEL_MAX_LENGTH = 300
 
   # Each comes with its place, the number the admin list shows it by. A topic
@@ -131,7 +133,8 @@ class SubstackQuotation < ApplicationRecord
     scope = topic ? about(topic) : all
     scope.shareable.left_joins(:substack_user).with_places
       .where("substack_users.handle IS DISTINCT FROM ?", SiteLinks::SUBSTACK_HANDLE)
-      .where("char_length(substack_quotations.quotation) <= ?", CAROUSEL_MAX_LENGTH)
+      .where("cardinality(substack_quotations.topics) > 0 OR char_length(substack_quotations.quotation) <= ?",
+             CAROUSEL_MAX_LENGTH)
       .includes(:substack_user).order(Arel.sql("RANDOM()")).limit(count * 3).to_a
       .uniq { |quotation| quotation.quotation.to_s.strip.downcase }
       .first(count)
