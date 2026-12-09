@@ -851,7 +851,7 @@ html.redesign .rd-picks small { display: block; color: var(--rd-muted); font: 80
 
 html.redesign .rd-qband {
   margin-top: 2.5rem;
-  padding: 1.5rem 0;
+  padding: 2.5rem 0;
   background: var(--rd-yellow);
   color: var(--rd-on-yellow);
   border-block: var(--rd-bw) solid var(--rd-line);
