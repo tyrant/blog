@@ -8,7 +8,7 @@ module Substack
 
     arguments :post_url, client: nil
 
-    # Stand-in thumbnail for a post with no hero image — the winky-kissy-face emoji.
+    # Stand-in thumbnail for a post with no hero image — the winky-kissy-face emoji (Substack's copy, still facing left).
     FALLBACK_IMAGE_URL = "https://substackcdn.com/image/fetch/$s_!K0Xj!,w_80,h_80,c_fill,f_webp,q_auto:good," \
                          "fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic" \
                          "%2Fimages%2Fe191c435-57f6-442d-9912-720cbae43dcb_700x700.png"
