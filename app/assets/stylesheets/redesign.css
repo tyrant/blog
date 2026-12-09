@@ -643,7 +643,8 @@ html.redesign .rd-quotes__all {
   text-align: start;
   text-decoration: none;
 }
-html.redesign .rd-quotes__all:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+html.redesign .rd-quotes__all:hover,
+html.redesign .rd-quotes__nav .rd-icon:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 html.redesign .rd-qband .rd-quotes__all { border-color: currentColor; }
 html.redesign .rd-quotes__nav .rd-icon { border-color: var(--rd-line); color: var(--rd-ink); }
 html.redesign .rd-quotes__toggle[hidden],
