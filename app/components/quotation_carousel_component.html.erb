@@ -1,5 +1,10 @@
 <section class="rd-quotes" aria-label="What readers say" data-controller="carousel" data-carousel-interval-value="<%= INTERVAL.in_milliseconds %>">
-  <%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>
+  <div class="rd-quotes__head">
+    <%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>
+    <% if all_reviews_label %>
+      <%= link_to helpers.reviews_page_path(type: all_reviews), class: "rd-quotes__all" do %><%= all_reviews_label %> <span aria-hidden="true">›</span><% end %>
+    <% end %>
+  </div>
   <ul class="rd-quotes__track" data-carousel-target="track">
     <% quotations.each do |quotation| %>
       <li class="rd-quote">

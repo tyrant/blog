@@ -31,6 +31,18 @@ RSpec.describe 'Post pages in the redesign preview', type: :request do
     it { expect(response.body).to_not include 'View in Admin' }
   end
 
+  context 'with reader quotations' do
+    before do
+      SubstackQuotation.create!(quotation: 'Spat my coffee.', platform: 'none', topics: %w[advice])
+      get path
+    end
+
+    it 'links the panel to all the advice reviews' do
+      link = Nokogiri::HTML(response.body).at_css('.rd-qband a.rd-quotes__all')
+      expect([link.text.squish, link['href']]).to eq ['All advice reviews ›', '/reviews?type=advice']
+    end
+  end
+
   context 'as the admin' do
     before do
       admin_headers

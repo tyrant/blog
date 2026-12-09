@@ -5,12 +5,20 @@
 # track still scrolls sideways.
 class QuotationCarouselComponent < ViewComponent::Base
   INTERVAL = 10.seconds
+  # The link beside the mascot to a topic's full list of reviews, by topic.
+  ALL_REVIEWS = { "novels" => "All book reviews", "advice" => "All advice reviews" }.freeze
 
-  def initialize(quotations:)
+  # all_reviews: the topic whose full list the panel links to, if any.
+  def initialize(quotations:, all_reviews: nil)
     @quotations = quotations
+    @all_reviews = all_reviews
   end
 
-  attr_reader :quotations
+  attr_reader :quotations, :all_reviews
+
+  def all_reviews_label
+    ALL_REVIEWS.fetch(all_reviews) if all_reviews
+  end
 
   def render?
     quotations.any?

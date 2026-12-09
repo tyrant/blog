@@ -632,6 +632,21 @@ html.redesign .rd-quote blockquote p { margin: 0; }
 html.redesign .rd-quote figcaption { margin-top: 1rem; }
 html.redesign .rd-quote .rd-byline { justify-content: center; margin: 0; }
 html.redesign .rd-quotes__nav { display: flex; gap: 0.75rem; }
+/* The mascot stays centred over the quotation; the link to all the reviews sits to its right. */
+html.redesign .rd-quotes__head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; inline-size: 100%; }
+html.redesign .rd-quotes__head .rd-mascot { grid-column: 2; }
+html.redesign .rd-quotes__all {
+  justify-self: start;
+  padding: 0.35rem 0.85rem;
+  border: 2px solid var(--rd-line);
+  border-radius: var(--rd-r-btn);
+  color: inherit;
+  font: 800 0.88rem/1.2 var(--rd-body);
+  text-align: start;
+  text-decoration: none;
+}
+html.redesign .rd-quotes__all:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+html.redesign .rd-qband .rd-quotes__all { border-color: currentColor; }
 html.redesign .rd-quotes__nav .rd-icon { border-color: var(--rd-line); color: var(--rd-ink); }
 html.redesign .rd-quotes__toggle[hidden],
 html.redesign .rd-quotes__toggle[data-running="true"] .rd-quotes__play,

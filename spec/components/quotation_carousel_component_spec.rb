@@ -22,7 +22,14 @@ RSpec.describe QuotationCarouselComponent, type: :component do
     it { expect(page).to have_css 'button[aria-label="Next quotation"]' }
     it { expect(page).to have_css '.rd-quotes__nav button:nth-child(2)[data-action="carousel#toggle"][hidden]', visible: :all }
     it { expect(page).to have_css '[data-carousel-interval-value="10000"]' }
+    it { expect(page).to have_no_css '.rd-quotes__all' }
     it { expect(page).to have_css '.rd-quotes__toggle svg.rd-quotes__ring circle[data-carousel-target="ring"]', visible: :all }
+  end
+
+  context 'with a topic to link to' do
+    before { render_inline described_class.new(quotations: [quotation('Hilarious.')], all_reviews: 'novels') }
+
+    it { expect(page).to have_link 'All book reviews', href: '/reviews?type=novels' }
   end
 
   context 'with one quotation' do

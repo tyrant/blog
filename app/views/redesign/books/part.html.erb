@@ -48,7 +48,7 @@
 
 <% if @quotations.any? %>
   <section class="rd-qband">
-    <div class="rd-wrap"><%= render QuotationCarouselComponent.new(quotations: @quotations) %></div>
+    <div class="rd-wrap"><%= render QuotationCarouselComponent.new(quotations: @quotations, all_reviews: "novels") %></div>
   </section>
 <% end %>
 

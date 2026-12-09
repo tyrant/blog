@@ -58,6 +58,7 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
 
     it { expect(html.at_css(%(.rd-qband a.rd-quote__num[href="/reviews/#{blast.id}"]))).to be_present }
     it { expect(html.at_css('.rd-qband [data-carousel-target="toggle"]')).to be_present }
+    it { expect(html.at_css('.rd-qband a.rd-quotes__all[href="/reviews?type=novels"]').text.squish).to eq 'All book reviews ›' }
 
     it 'sits between the story and the whole series' do
       headings = html.css('#story-heading, .rd-qband, #series-heading').map { it['id'] || it['class'] }
