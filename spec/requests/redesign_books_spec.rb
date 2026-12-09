@@ -26,8 +26,8 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
     it { expect(response.body).to include 'rd-parts' }
 
     it 'shows the reviews of the novels' do
-      expect(html.css('.rd-qband .rd-quote blockquote').map(&:text))
-        .to contain_exactly('#1: “A total blast to read!”', '#2: “Holy balls, a Sex Commando!”')
+      expect(html.css('.rd-qband .rd-quote__words').map(&:text))
+        .to contain_exactly('A total blast to read!', 'Holy balls, a Sex Commando!')
     end
 
     it { expect(html.at_css('.rd-qband [data-carousel-target="toggle"]')).to be_present }
@@ -64,8 +64,8 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
     end
 
     it 'shows the shared reviews of the novels, whichever part they are about' do
-      expect(html.css('.rd-qband .rd-quote blockquote').map(&:text))
-        .to contain_exactly('#1: “A total blast to read!”', '#2: “Holy balls, a Sex Commando!”')
+      expect(html.css('.rd-qband .rd-quote__words').map(&:text))
+        .to contain_exactly('A total blast to read!', 'Holy balls, a Sex Commando!')
     end
 
     it { expect(html.at_css(%(.rd-qband a.rd-quote__num[href="/reviews/#{blast.id}"]))).to be_present }

@@ -19,6 +19,7 @@ RSpec.describe QuotationCarouselComponent, type: :component do
     it { expect(page).to have_css 'figcaption', text: 'Kathy' }
     it { expect(page).to have_css 'figcaption', text: 'A reader' }
     it { expect(page).to have_css 'blockquote', exact_text: '“Spat my coffee.”' }
+    it { expect(page).to have_css '.rd-quotes[data-controller="carousel clamp"]' }
     it { expect(page).to have_css 'button[aria-label="Next quotation"]' }
     it { expect(page).to have_css '.rd-quotes__nav button:nth-child(2)[data-action="carousel#toggle"][hidden]', visible: :all }
     it { expect(page).to have_css '[data-carousel-interval-value="10000"]' }
@@ -51,9 +52,18 @@ RSpec.describe QuotationCarouselComponent, type: :component do
       expect(link['aria-label']).to eq 'Review #1 on its own page'
     end
 
-    it { expect(page).to have_css 'blockquote', exact_text: '#1: “Hilarious.”' }
-    it { expect(page).to have_css 'blockquote', exact_text: '#2: “Spat my coffee.”' }
+    it { expect(page).to have_css 'blockquote p', text: /\A#1: “Hilarious\.”/ }
+    it { expect(page).to have_css 'blockquote p', exact_text: '#2: “Spat my coffee.”' }
     it { expect(page).to have_css 'span.rd-quote__num', exact_text: '#2' }
+
+    it 'can cut short only the quotation with a page to read the rest on' do
+      expect(page.all('p[data-clamp-target="quote"] .rd-quote__words').map(&:text)).to eq ['Hilarious.']
+    end
+
+    it 'ends a cut quotation with a link to the rest, hidden until it is cut' do
+      link = page.find('p[data-clamp-target="quote"] .rd-quote__more[hidden] a', visible: :all)
+      expect([link[:href], link['aria-label']]).to eq ["/reviews/#{reviewed.id}", 'Read more of review #1 on its own page']
+    end
   end
 
   context 'with none' do

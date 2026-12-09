@@ -656,6 +656,8 @@ html.redesign .rd-quotes__toggle { position: relative; }
 html.redesign .rd-quotes__ring { position: absolute; inset: -2px; inline-size: calc(100% + 4px); block-size: calc(100% + 4px); fill: none; stroke: var(--rd-line); pointer-events: none; }
 html.redesign .rd-qband .rd-quotes__ring { stroke: currentColor; }
 html.redesign .rd-quote__num { color: inherit; font-weight: 800; }
+html.redesign .rd-quote__more a { color: inherit; font-size: 0.8em; font-weight: 800; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
+html.redesign .rd-quote__more a:hover { text-decoration-thickness: 3px; }
 html.redesign a.rd-quote__num { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
 html.redesign a.rd-quote__num:hover { text-decoration-thickness: 3px; }
 
@@ -848,8 +850,8 @@ html.redesign .rd-picks a:hover { text-decoration: underline; }
 html.redesign .rd-picks small { display: block; color: var(--rd-muted); font: 800 0.7rem var(--rd-body); letter-spacing: 0.07em; text-transform: uppercase; }
 
 html.redesign .rd-qband {
-  margin-top: 3.5rem;
-  padding: 3rem 0;
+  margin-top: 2.5rem;
+  padding: 1.5rem 0;
   background: var(--rd-yellow);
   color: var(--rd-on-yellow);
   border-block: var(--rd-bw) solid var(--rd-line);

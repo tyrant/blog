@@ -1,4 +1,4 @@
-<section class="rd-quotes" aria-label="What readers say" data-controller="carousel" data-carousel-interval-value="<%= INTERVAL.in_milliseconds %>">
+<section class="rd-quotes" aria-label="What readers say" data-controller="carousel clamp" data-carousel-interval-value="<%= INTERVAL.in_milliseconds %>">
   <div class="rd-quotes__head">
     <%= image_tag "kissy-transparent.png", alt: "", class: "rd-mascot" %>
     <% if all_reviews_label %>
@@ -9,7 +9,8 @@
     <% quotations.each do |quotation| %>
       <li class="rd-quote">
         <figure>
-          <blockquote><p><% if (num = number(quotation)) %><%= num %>: <% end %>“<%= text(quotation) %>”</p></blockquote>
+          <% more = read_more(quotation) %>
+          <blockquote><p<% if more %> data-clamp-target="quote"<% end %>><% if (num = number(quotation)) %><%= num %>: <% end %>“<span class="rd-quote__words"><%= text(quotation) %></span>”<%= more %></p></blockquote>
           <figcaption><%= render QuotationBylineComponent.new(quotation: quotation) %></figcaption>
         </figure>
       </li>

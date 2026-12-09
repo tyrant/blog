@@ -39,4 +39,17 @@ class QuotationCarouselComponent < ViewComponent::Base
     link_to label, helpers.review_page_path(quotation), class: "rd-quote__num",
                                                         aria: { label: "Review #{label} on its own page" }
   end
+
+  # The link a quotation cut short ends with (see clamp_controller.ts). Only
+  # one with a page of its own can be cut, so the rest is a click away.
+  def read_more(quotation)
+    return unless quotation.on_reviews_pages?
+
+    label = ["Read more of", ("review ##{quotation.place}" if quotation.place), "on its own page"].compact.join(" ")
+    tag.span(class: "rd-quote__more", hidden: true) do
+      safe_join([" ", link_to(helpers.review_page_path(quotation), aria: { label: label }) do
+        safe_join(["Read more ", tag.span("›", aria: { hidden: true })])
+      end])
+    end
+  end
 end
