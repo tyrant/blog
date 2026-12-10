@@ -14,7 +14,10 @@
       <p class="rd-product__pitch"><%= @part.pitch %> <%= BookPart::SERIES_PITCH %></p>
 
       <div class="rd-buyrow">
-        <% if @part.available? %>
+        <% if @part.shop_links.one? %>
+          <% shop, url = @part.shop_links.first %>
+          <%= link_to url, class: "rd-btn", target: "_blank", rel: "noopener" do %>Buy on <%= shop %> <span aria-hidden="true">↗</span><% end %>
+        <% elsif @part.available? %>
           <details class="rd-buy" data-reading-settings-target="menu">
             <summary class="rd-btn">Buy the ebook <span aria-hidden="true">▾</span></summary>
             <ul class="rd-buy__menu">

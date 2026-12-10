@@ -35,6 +35,18 @@ RSpec.describe 'PagesController', type: :request do
     it { expect(response.body).to include 'mailto:omg@sexyverse.email' }
   end
 
+  describe 'GET /faq' do
+    let(:answer) { Nokogiri::HTML(response.body).css('.rd-faq .rd-box').find { it.at_css('dt').text.include?('other parts') }.at_css('dd') }
+
+    before { get '/faq' }
+
+    it 'says which parts are in stores, with links, and which are still to come back' do
+      expect(answer.text.squish).to eq 'Part 2 is out now on Amazon Kindle. Parts 3 and 4 are moving to new stores and will be back on ' \
+                                       'Amazon, Apple Books and Google Play soon. Join the newsletter to hear when.'
+      expect(answer.at_css('a[href="https://www.amazon.com/dp/B0HVFNY8C8"]').text).to eq 'Amazon Kindle'
+    end
+  end
+
   describe 'GET /press' do
     before do
       SubstackQuotation.create!(quotation: 'Witty, inventive.', platform: 'none', topics: %w[novels], author_name: 'Sarah Jane Barnett',

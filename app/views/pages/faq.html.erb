@@ -11,7 +11,15 @@
       </div>
       <div class="rd-box">
         <dt>Where can I buy the other parts?</dt>
-        <dd>They’re moving to new stores and will be back on Amazon, Apple Books and Google Play soon. <%= link_to "Join the newsletter", newsletter_page_path %> to hear when.</dd>
+        <% out, waiting = BookPart.all.reject { it.free? || it.coming? }.partition(&:available?) %>
+        <dd>
+          <% out.each do |part| %>
+            <%= link_to "Part #{part.number}", public_send(part.route) %> is out now on <%= to_sentence(part.shop_links.map { |shop, url| link_to(shop, url, target: "_blank", rel: "noopener") }) %>.
+          <% end %>
+          <% if waiting.any? %>
+            <%= waiting.one? ? "Part #{waiting.first.number} is" : "Parts #{waiting.map(&:number).to_sentence} are" %> moving to new stores and will be back on Amazon, Apple Books and Google Play soon. <%= link_to "Join the newsletter", newsletter_page_path %> to hear when.
+          <% end %>
+        </dd>
       </div>
       <div class="rd-box">
         <dt>How many parts are there?</dt>

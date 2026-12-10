@@ -35,20 +35,39 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
   end
 
   describe 'a part waiting to go back into stores' do
-    before { get "#{series}/part-two-the-soviet-sluts-superb" }
+    before { get "#{series}/part-three-the-cervical-supremacy" }
 
-    it { expect(response.body).to include 'The Soviet Sluts Superb' }
+    it { expect(response.body).to include 'The Cervical Supremacy' }
     it { expect(response.body).to include 'Back in stores soon' }
     it { expect(response.body).to include 'Tell me when it’s back' }
-    it { expect(response.body).to include 'Charlie instead falls in love' }
+    it { expect(response.body).to include 'whisks your mind' }
     it { expect(response.body).to include 'A total blast to read!' }
+    it { expect(response.body).to_not include 'Buy ' }
+  end
+
+  describe 'a part in one shop' do
+    let(:html) { Nokogiri::HTML(response.body) }
+
+    before { get "#{series}/part-two-the-soviet-sluts-superb" }
+
+    it { expect(response.body).to include 'Charlie instead falls in love' }
+    it { expect(response.body).to include 'Out now' }
+    it { expect(response.body).to_not include 'Tell me when it’s back' }
     it { expect(response.body).to_not include 'B0CNXPRP6R' }
+
+    it 'links straight to the shop, without a menu of one' do
+      link = html.at_css('.rd-buyrow a.rd-btn[href="https://www.amazon.com/dp/B0HVFNY8C8"]')
+      expect(link.text.squish).to eq 'Buy on Amazon Kindle ↗'
+      expect(link['target']).to eq '_blank'
+      expect(html.at_css('.rd-buy')).to be_nil
+    end
   end
 
   describe 'the free part' do
     before { get "#{series}/part-one-the-knights-of-raw-phwoar" }
 
     it { expect(response.body).to include 'Read it free' }
+    it { expect(response.body).to include 'href="https://www.amazon.com/dp/B0HVBX5CS5"' }
     it { expect(response.body).to_not include 'Tell me when it’s back' }
   end
 

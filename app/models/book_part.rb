@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # The Sex Commandos series, one entry per part, shared by the home page cards,
-# the novel pages and the series strip. Shop links stay empty until the parts
-# are back in stores after PublishDrive; a part's status follows them.
+# the novel pages and the series strip. A part's shop links fill in as it goes
+# back into stores after PublishDrive, and its status follows them.
 class BookPart
   SERIES_TITLE = "The Sex Commandos Thwart the Third Vaginal Apocalypse"
   SERIES_PITCH = "A hilarious and romantic romp through irresistibly sexy military history."
@@ -68,9 +68,11 @@ class BookPart
 
   PARTS = [
     new(number: 1, key: "phwoar", title: "The Knights of Raw Phwoar", route: :phwoar_path, free: true,
+        shops: { amazon: "https://www.amazon.com/dp/B0HVBX5CS5" },
         cover: "1-phwoar-thumb.jpg", cover_large: "1-phwoar-web.jpg",
         pitch: "Britain’s Sex Commandos storm Paris disguised as a particularly frumpy nun convent."),
     new(number: 2, key: "superb", title: "The Soviet Sluts Superb", route: :superb_path,
+        shops: { amazon: "https://www.amazon.com/dp/B0HVFNY8C8" },
         cover: "2-superb-thumb.jpg", cover_large: "2-superb-web.jpg",
         pitch: "Two hundred Sex Commandos captured. One Mississippi lunkhead escapes."),
     new(number: 3, key: "supremacy", title: "The Cervical Supremacy", route: :supremacy_path,

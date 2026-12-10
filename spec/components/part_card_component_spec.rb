@@ -15,10 +15,17 @@ RSpec.describe PartCardComponent, type: :component do
     it { expect(page).to have_css 'img[alt="Cover of Part 1: The Knights of Raw Phwoar"]' }
   end
 
-  context 'with a part waiting to go back into stores' do
+  context 'with a part in stores' do
     let(:part) { BookPart.all.second }
 
     it { expect(page).to have_link 'Find out more', href: '/the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-two-the-soviet-sluts-superb' }
+    it { expect(page).to have_css '.rd-chip', text: 'Out now' }
+  end
+
+  context 'with a part waiting to go back into stores' do
+    let(:part) { BookPart.all.third }
+
+    it { expect(page).to have_link 'Find out more', href: '/the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-three-the-cervical-supremacy' }
     it { expect(page).to have_css '.rd-chip', text: 'Back in stores soon' }
   end
 
