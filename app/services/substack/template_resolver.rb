@@ -10,7 +10,7 @@ module Substack
   #     (+ "spacer": false → card units without their trailing "." spacer)
   #   {"type": "syncIf", "attrs": {"tag": "…"}, "content":[…]} → its blocks, only if the post is so tagged
   # Literal text nodes also get their "N-and-counting" quotation tally refreshed
-  # to the live SubstackQuotation.featurable.count on every resolve.
+  # to the live count of the Reviews pages' quotations on every resolve.
   class TemplateResolver
     # Matches the live count's digits regardless of phrasing around "counting"
     # ("141-and-counting", "142 gems and counting", …) — digits followed,
@@ -62,7 +62,7 @@ module Substack
     end
 
     def quotation_count
-      @quotation_count ||= SubstackQuotation.featurable.count
+      @quotation_count ||= SubstackQuotation.on_substack_reviews_pages.count
     end
 
     def resolve_conditional(block)

@@ -5,8 +5,9 @@
 class SubstackQuotation < ApplicationRecord
   belongs_to :substack_user, optional: true
 
-  # Where the quotation was said. Only Substack ones reach Substack: its Reviews
-  # pages, the quotations on synced posts and the Blizzard's notes.
+  # Where the quotation was said. Substack's Reviews pages list every quotation,
+  # but only Substack ones are picked for the quotations on synced posts and the
+  # Blizzard's notes.
   PLATFORMS = { "substack" => "Substack", "medium" => "Medium", "none" => "None" }.freeze
   # What it's about; the site's Reviews page has a section for each.
   TOPICS = { "novels" => "The novels", "advice" => "The advice" }.freeze
@@ -25,9 +26,13 @@ class SubstackQuotation < ApplicationRecord
   # The display order on the Reviews pages — set manually by drag-to-reorder in the
   # admin (SubstackQuotation.move!); new quotations append to the end.
   scope :by_position, -> { order(:position, :id) }
-  # Quotations complete enough to render as a triplet. Author is optional —
-  # QuotationBlock renders the name as plain text when there's no profile link.
+  # Substack quotations complete enough to render as a triplet, for the random
+  # quotations on synced posts. Author is optional — QuotationBlock renders the
+  # name as plain text when there's no profile link.
   scope :featurable, -> { on_substack.where.not(post_url: [nil, ""]) }
+  # What Substack's Reviews pages list, in order: every quotation, whatever its
+  # platform, so its "#N" there is the number the admin list and the site give it.
+  scope :on_substack_reviews_pages, -> { by_position }
   # Manually marked (admin checkbox) as reading fine on their own, out of their
   # parent Post's context — eligible for the text-only widget PostSyncer slots
   # above every Substack post. Off by default: most blurbs need that context.

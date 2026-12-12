@@ -6,8 +6,9 @@
   %h5= editing ? "Edit quotation" : "Add a quotation"
   %p.text-muted.small
     Substack: paste a comment URL and a blurb from it, and the post and commenter are looked up
-    automatically. Medium and None (a blurb, an email): type the author in. Only Substack quotations
-    go to Substack: its Reviews pages, the quotations on synced posts and Quotation Notes.
+    automatically. Medium and None (a blurb, an email): type the author in. Every quotation is listed
+    on Substack's Reviews pages; only Substack ones are picked for the quotations on synced posts and
+    Quotation Notes.
   = form_with url: (editing ? comfy_admin_quotation_path(@quotation) : comfy_admin_quotations_path), method: (editing ? :patch : :post) do
     = hidden_field_tag :page, @quotations.current_page
     - list_params.each do |name, value|
@@ -25,7 +26,7 @@
             %label.form-check-label{ for: "topic_#{value}" }= label
         %small.form-text.text-muted Each topic has its own section on the site's Reviews page.
     .form-group
-      = text_field_tag :comment_url, @quotation.comment_url, class: "form-control", placeholder: "Substack: a comment, note or page URL. Medium: the response URL. None: blank."
+      = text_field_tag :comment_url, @quotation.comment_url, class: "form-control", placeholder: "Substack: a comment, note or page URL. Medium: the response URL. None: optional, for its 🔗 on the Substack Reviews pages."
     .form-group
       = text_area_tag :quotation, @quotation.quotation, class: "form-control", rows: 3, placeholder: "the blurb to quote"
     %div{ data: { platforms: "medium none" }, hidden: @quotation.on_substack? }
@@ -88,7 +89,7 @@
 %section.mb-4
   %h5 Reviews pages
   %p.text-muted.small
-    Every Substack quotation is mirrored to the dedicated Substack "Reviews" pages, in the order
+    Every quotation is mirrored to the dedicated Substack "Reviews" pages, in the order
     below, one page per group. Sync a page to push its quotations to its Substack draft;
     "Changed" marks pages whose quotations were added, edited, deleted or reordered since
     their last sync. Syncing never publishes: open the draft, make any hand edits (turn each
@@ -212,7 +213,7 @@
               - q.topics.each do |topic|
                 %span.badge.badge-light.mr-1= SubstackQuotation::TOPICS[topic]
               - unless q.on_substack?
-                %span.badge.badge-warning.mr-2{ title: "Shown on the site only, never sent to Substack" }= q.platform_name || "No platform"
+                %span.badge.badge-warning.mr-2{ title: "Listed on the Substack Reviews pages, but never picked for the quotations on synced posts or Quotation Notes" }= q.platform_name || "No platform"
               %span.text-muted.small
                 By
                 = q.author_display_name || (q.on_substack? ? "commenter" : "a reader")

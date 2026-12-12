@@ -37,7 +37,7 @@ module Substack
     # attribution sits outside the blockquote.
     def review_unit(quotation, number:)
       [review_number(number), card(quotation) || heading(quotation), quote_only_blockquote(quotation),
-       review_signature(quotation), review_spacer]
+       review_signature(quotation), review_spacer].compact
     end
 
     # "#12": the review's 1-based place across all the Reviews pages (the same
@@ -83,17 +83,20 @@ module Substack
 
     # Reviews pages and post footers name each author as plain "@handle" text, unlinked: before
     # publishing, the author clicks each one in the Substack editor to turn it into
-    # a mention, which also notifies that user. Falls back to the plain name when
-    # there's no handle.
+    # a mention, which also notifies that user. An author without a handle (not on
+    # Substack, say) is named as the site names them, linked to their page if
+    # there is one, or else thanked as "the Most … reader".
     def review_author(quotation)
-      user = quotation.substack_user
-      text(user&.handle.present? ? "@#{user.handle}" : user&.name)
+      handle = quotation.substack_user&.handle
+      return text("@#{handle}") if handle.present?
+
+      text(quotation.author_display_name || "reader", href: quotation.author_profile_url)
     end
 
     # The heading-only unit (no embed card) — kept for the heading fallback and
     # for callers/tests that want the plain triplet.
     def build(quotation)
-      [heading(quotation), blockquote(quotation), spacer]
+      [heading(quotation), blockquote(quotation), spacer].compact
     end
 
     # Substack's native "small" post-embed, from the stored snapshot, captioned
@@ -153,7 +156,11 @@ module Substack
       }
     end
 
+    # The post the quotation is about, as a heading linking it; nil when it has
+    # no title (a blurb about nothing in particular).
     def heading(quotation)
+      return nil if quotation.post_title.blank?
+
       {
         "type" => "heading", 
         "attrs" => { 

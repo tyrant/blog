@@ -24,18 +24,19 @@ RSpec.describe Substack::TemplateResolver do
         SubstackQuotation.create!(quotation: "q#{i}", comment_url: "https://x/comment/#{i}",
                                   post_title: 'P', post_url: 'https://x/p', substack_user: create(:substack_user, name: 'A', handle: 'a'))
       end
+      SubstackQuotation.create!(quotation: 'A blurb', platform: 'none', author_name: 'Sarah')
     end
 
-    it 'replaces the leading digits of an "N-and-counting" text node with the featurable count' do
+    it 'replaces the leading digits of an "N-and-counting" text node with the Reviews pages\' count, every quotation' do
       blocks = [{ 'type' => 'paragraph', 'content' => [{ 'type' => 'text', 'text' => 'boasts 141-and-counting reviews' }] }]
       text = resolve(blocks).first['content'].first['text']
-      expect(text).to eq 'boasts 2-and-counting reviews'
+      expect(text).to eq 'boasts 3-and-counting reviews'
     end
 
-    it 'replaces the digits of a "N gems and counting" text node with the featurable count' do
+    it 'replaces the digits of a "N gems and counting" text node with the Reviews pages\' count' do
       blocks = [{ 'type' => 'paragraph', 'content' => [{ 'type' => 'text', 'text' => 'rock 142 gems and counting. Check out' }] }]
       text = resolve(blocks).first['content'].first['text']
-      expect(text).to eq 'rock 2 gems and counting. Check out'
+      expect(text).to eq 'rock 3 gems and counting. Check out'
     end
 
     it 'leaves text without an "and counting" marker untouched' do

@@ -62,10 +62,18 @@ RSpec.describe Substack::ReviewsPageSyncer do
       expect(quotes).to eq ['“second”', '“first”']
     end
 
-    it 'skips quotations missing a post url' do
-      quote(quotation: 'incomplete', post_url: nil, substack_user: nil)
+    it 'lists quotations missing a post url too' do
+      quote(quotation: 'incomplete', post_url: nil, post_title: nil, substack_user: nil)
       sync
-      expect(body_doc['content'].count { |b| b['type'] == 'blockquote' }).to eq 1
+      expect(body_doc['content'].count { |b| b['type'] == 'blockquote' }).to eq 2
+    end
+
+    it 'lists a quotation from outside Substack, without asking Substack for a card for its link' do
+      quote(quotation: 'a blurb', platform: 'none', substack_user: nil, author_name: 'Sarah', comment_url: 'https://mikeyclarke.co.nz/x',
+            post_url: 'https://mikeyclarke.co.nz/x', post_title: 'Part 1')
+      sync
+      expect(body_doc['content'].count { |b| b['type'] == 'blockquote' }).to eq 2
+      expect(Substack::QuotationEmbed).to_not have_received(:execute).with(hash_including(post_url: 'https://mikeyclarke.co.nz/x'))
     end
 
     it 'includes quotations missing a profile handle, as a plain-text author name' do

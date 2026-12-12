@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Rebuilds the dedicated "Reviews" Substack pages so they list every featurable
-# SubstackQuotation, in stored position order (set by drag-to-reorder in the admin),
+# Rebuilds the dedicated "Reviews" Substack pages so they list every
+# SubstackQuotation, whatever its platform, in stored position order (set by drag-to-reorder in the admin),
 # split into pages of SubstackSyncConfig#reviews_page_size reviews. Page 1 is the original page whose id lives
 # in SubstackSyncConfig#reviews_draft_id (its "reviews" slug/URL is preserved);
 # pages 2..X are auto-created drafts (slug "reviews-page-N") whose ids are appended
@@ -343,9 +343,10 @@ module Substack
     end
 
     # Populate the quotation's digestPostEmbed snapshot the first time it's synced,
-    # fetched+cached per post within a run. No-op once stored or when unfetchable.
+    # fetched+cached per post within a run. No-op once stored or when unfetchable,
+    # and for a quotation from outside Substack, whose link isn't a Substack post.
     def ensure_embed(quotation)
-      return if quotation.post_embed.present? || quotation.post_url.blank?
+      return if quotation.post_embed.present? || quotation.post_url.blank? || !quotation.on_substack?
 
       unless embed_cache.key?(quotation.post_url)
         embed_cache[quotation.post_url] = Substack::QuotationEmbed.execute(post_url: quotation.post_url, client: @client)

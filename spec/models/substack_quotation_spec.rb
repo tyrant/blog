@@ -56,6 +56,10 @@ RSpec.describe SubstackQuotation do
     it { expect(described_class.featurable.map(&:quotation)).to eq ['On Substack'] }
     it { expect(described_class.sample_excluding(nil, 10).map(&:quotation)).to eq ['On Substack'] }
     it { expect(described_class.sample_excluding(nil, 10, scope: described_class.all).map(&:quotation)).to eq ['On Substack'] }
+
+    it 'lists every quotation on the Substack Reviews pages, whatever its platform' do
+      expect(described_class.on_substack_reviews_pages.map(&:quotation)).to eq ['On Substack', 'On Medium', 'Offline']
+    end
   end
 
   describe 'position' do

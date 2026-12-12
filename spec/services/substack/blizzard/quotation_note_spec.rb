@@ -69,22 +69,24 @@ RSpec.describe Substack::Blizzard::QuotationNote do
   describe '.reviews_standing' do
     let!(:first) { quote.tap(&:save!) }
     let!(:second) { quote.tap(&:save!) }
-    let!(:unfeatured) { quote(post_url: nil).tap(&:save!) }
+    let!(:blurb) { quote(platform: 'none', substack_user: nil, author_name: 'Sarah', post_url: nil).tap(&:save!) }
 
-    it { expect(described_class.reviews_standing(first)).to eq [1, 2] }
-    it { expect(described_class.reviews_standing(second)).to eq [2, 2] }
+    it { expect(described_class.reviews_standing(first)).to eq [1, 3] }
+    it { expect(described_class.reviews_standing(second)).to eq [2, 3] }
 
     it 'follows the manual Reviews order' do
       SubstackQuotation.move!(second.id, 0)
-      expect(described_class.reviews_standing(second)).to eq [1, 2]
+      expect(described_class.reviews_standing(second)).to eq [1, 3]
     end
 
-    it 'has no place for a quotation the Reviews pages leave out (no post URL)' do
-      expect(described_class.reviews_standing(unfeatured)).to eq [nil, 2]
+    it 'counts every quotation, from Substack or not, so its number is the one the site gives it' do
+      SubstackQuotation.move!(blurb.id, 0)
+      expect(described_class.reviews_standing(first)).to eq [2, 3]
+      expect(SubstackQuotation.with_places.find(first.id).place).to eq 2
     end
 
     it 'has no place for an unsaved quotation' do
-      expect(described_class.reviews_standing(quote)).to eq [nil, 2]
+      expect(described_class.reviews_standing(quote)).to eq [nil, 3]
     end
   end
 
@@ -199,6 +201,23 @@ RSpec.describe Substack::Blizzard::QuotationNote do
       it { expect(nodes[6]).to eq('type' => 'text', 'text' => ', do check her out and/or send her some love.') }
     end
 
+    describe 'when the author is not on Substack' do
+      subject(:nodes) do
+        described_class.attribution_nodes(quote(platform: 'medium', substack_user: nil, author_name: 'Sarah', author_url: 'https://medium.com/@sarah'),
+                                          author_node: { 'type' => 'text', 'text' => 'Sarah' }, love_link: 'https://x/p/one')
+      end
+
+      it 'thanks them without sending readers to check them out' do
+        expect(nodes.map { it['text'] }.join).to eq "Bags of thanks to the Most Spiffy Sarah, they're cracking."
+      end
+    end
+
+    describe 'when a Substack author has no profile link' do
+      subject(:nodes) { described_class.attribution_nodes(quote(substack_user: create(:substack_user, name: 'Eva', handle: nil))) }
+
+      it { expect(nodes.last).to eq('type' => 'text', 'text' => '.') }
+    end
+
     describe 'when the author has no captured user id' do
       subject(:nodes) { described_class.attribution_nodes(quote(substack_user: create(:substack_user, name: 'Eva', handle: 'eva', user_id: nil))) }
       it { expect(nodes[3]).to eq('type' => 'text', 'text' => 'Eva',
@@ -251,10 +270,10 @@ RSpec.describe Substack::Blizzard::QuotationNote do
     it { expect(node['content'][1]).to eq('type' => 'text', 'text' => '3', 'marks' => [{ 'type' => 'bold' }]) }
     it { expect(node['content'][2]).to eq('type' => 'text', 'text' => ' reviews at my ') }
 
-    describe 'when the quotation is not on the Reviews pages' do
-      subject(:node) { described_class.more_reviews(quote(post_url: nil).tap(&:save!)) }
+    describe 'when a quotation is from outside Substack' do
+      before { quote(platform: 'none', substack_user: nil, author_name: 'Sarah', post_url: nil).save! }
 
-      it { expect(node['content'][1]['text']).to eq '3' }
+      it { expect(node['content'][1]['text']).to eq '4' }
     end
 
     it { expect(node['content'][3]).to eq('type' => 'text', 'text' => 'Reviews Pages', 'marks' => [{ 'type' => 'bold' }, { 'type' => 'italic' }]) }

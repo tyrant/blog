@@ -67,10 +67,10 @@ class SubstackSyncConfig < ApplicationRecord
     update!(reviews_extra_draft_ids: Array(reviews_extra_draft_ids) + [id])
   end
 
-  # The featurable quotations split into Reviews pages, in display order — what
-  # each page renders. Always at least one (possibly empty) page.
+  # Every quotation split into Reviews pages, in display order — what each page
+  # renders. Always at least one (possibly empty) page.
   def reviews_page_groups
-    groups = SubstackQuotation.featurable.includes(:substack_user).by_position.to_a.each_slice(reviews_page_size).to_a
+    groups = SubstackQuotation.on_substack_reviews_pages.includes(:substack_user).to_a.each_slice(reviews_page_size).to_a
     groups.empty? ? [[]] : groups
   end
 

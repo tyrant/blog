@@ -56,11 +56,11 @@ module Substack
         }
       end
 
-      # Where the quotation sits on the Reviews pages, which list the featurable
-      # quotations in manual order: [its 1-based place, or nil when it isn't on
-      # them (no post URL, or unsaved), and how many the pages hold].
+      # Where the quotation sits on the Reviews pages, which list every quotation
+      # in manual order: [its 1-based place, or nil when it isn't on them
+      # (unsaved), and how many the pages hold].
       def reviews_standing(quotation)
-        ids = SubstackQuotation.featurable.by_position.pluck(:id)
+        ids = SubstackQuotation.on_substack_reviews_pages.pluck(:id)
         index = ids.index(quotation.id) if quotation.id
         [index && index + 1, ids.size]
       end
@@ -118,6 +118,11 @@ module Substack
           ]
         wording = pronoun_wording(quotation)
         send_love = love_link ? "#{wording["send_love_and_post"]} " : wording["send_love"]
+        ending = if check_out?(quotation)
+                   [text(", do #{send_love}"), *(love_link ? [text(love_link, marks: [link(love_link)])] : [])]
+                 else
+                   [text(".")]
+                 end
 
         [
           text("#{random_quantity&.capitalize} of thanks to the "),
@@ -126,9 +131,14 @@ module Substack
           text(", #{wording["they_are"]} "),
           text(compliments[1],
                marks: [{ 'type' => bold }, { 'type' => italic }]),
-          text(", do #{send_love}"),
-          *(love_link ? [text(love_link, marks: [link(love_link)])] : [])
+          *ending
         ]
+      end
+
+      # Whether there's somewhere to "check them out": an author on Substack with
+      # a link to their profile. A blurb's author, or one on Medium, gets thanks alone.
+      def check_out?(quotation)
+        quotation.substack_user.present? && quotation.author_profile_url.present?
       end
 
       def pronoun_wording(quotation)

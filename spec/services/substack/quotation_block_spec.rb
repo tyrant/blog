@@ -148,6 +148,27 @@ RSpec.describe Substack::QuotationBlock do
       nodes = described_class.review_unit(quote(comment_url: nil), number: 1)[3]['content']
       expect(nodes.first['text']).to eq ' — '
     end
+
+    describe 'for a blurb from outside Substack' do
+      let(:blurb) do
+        quote(platform: 'none', substack_user: nil, author_name: 'Sarah Jane Barnett', post_title: 'Part 1: The Knights of Raw Phwoar',
+              post_url: 'https://mikeyclarke.co.nz/phwoar', comment_url: 'https://mikeyclarke.co.nz/phwoar')
+      end
+      let(:unit) { described_class.review_unit(blurb, number: 4) }
+
+      it { expect(unit.map { |b| b['type'] }).to eq %w[heading heading blockquote paragraph heading] }
+      it { expect(unit[1]).to eq described_class.heading(blurb) }
+
+      it 'thanks them by name, without sending readers to check them out' do
+        expect(unit[3]['content'].map { |n| n['text'] }.join)
+          .to eq "🔗 — Bags of thanks to the Most Gnarly Sarah Jane Barnett, they're cracking."
+      end
+
+      it 'has no heading when it is about nothing in particular' do
+        expect(described_class.review_unit(quote(post_title: nil, post_url: nil), number: 4).map { |b| b['type'] })
+          .to eq %w[heading blockquote paragraph heading]
+      end
+    end
   end
 
   describe '.review_author' do
@@ -156,6 +177,15 @@ RSpec.describe Substack::QuotationBlock do
     it 'falls back to the plain name when there is no handle' do
       node = described_class.review_author(quote(substack_user: create(:substack_user, name: 'Eva', handle: nil)))
       expect(node).to eq('type' => 'text', 'text' => 'Eva')
+    end
+
+    it 'names an author from outside Substack as typed in, linked to their page' do
+      node = described_class.review_author(quote(platform: 'medium', substack_user: nil, author_name: 'Sarah', author_url: 'https://medium.com/@sarah'))
+      expect(node).to eq('type' => 'text', 'text' => 'Sarah', 'marks' => [described_class.link('https://medium.com/@sarah')])
+    end
+
+    it 'calls an author with no name a reader' do
+      expect(described_class.review_author(quote(platform: 'none', substack_user: nil))).to eq('type' => 'text', 'text' => 'reader')
     end
   end
 
