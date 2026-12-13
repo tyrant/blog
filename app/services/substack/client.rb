@@ -233,17 +233,18 @@ module Substack
       request(Net::HTTP::Get.new(pub_uri("/api/v1/drafts/#{draft_id}")))
     end
 
-    # The publication's Sections, as [{ "id", "name", … }]. Unofficial: they come
-    # with the cookie holder's subscriptions, under the publication matching this
-    # host (by its subdomain or custom domain). A draft files into one with
-    # draft_section_id.
+    # The publication's Sections, as [{ "id", "name", … }]. A draft files into
+    # one with draft_section_id. Read from the public homepage's preload JSON
+    # (pub.sections): the subscriptions API answers 400 on a publication host.
+    # Raises when the preloads are missing (a Cloudflare interstitial returns 200
+    # without them) rather than reporting no Sections.
     def sections
-      host = @publication_host.to_s.downcase
-      publication = Array(request(Net::HTTP::Get.new(pub_uri("/api/v1/subscriptions")))["publications"]).find do |pub|
-        [pub["hostname"], pub["custom_domain"], ("#{pub["subdomain"]}.substack.com" if pub["subdomain"])]
-          .compact.map(&:downcase).include?(host)
-      end
-      Array(publication&.dig("sections"))
+      json = get_html(pub_uri("/"))[%r{<script[^>]*id="preloads-json"[^>]*>(.*?)</script>}m, 1]
+      raise Error, "preloads not found in homepage (blocked or markup changed?)" unless json
+
+      Array(JSON.parse(json).dig("pub", "sections"))
+    rescue JSON::ParserError => e
+      raise Error, "homepage preloads unparseable: #{e.message}"
     end
 
     def delete_draft(draft_id)

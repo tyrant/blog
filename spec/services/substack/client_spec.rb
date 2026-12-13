@@ -600,20 +600,30 @@ RSpec.describe Substack::Client do
   describe '#sections' do
     subject(:client) { described_class.new(session_cookie: cookie, publication_host: 'pub.substack.com') }
 
-    before do
-      stub_request(:get, %r{\Ahttps://(pub|nope)\.substack\.com/api/v1/subscriptions\z})
-        .to_return(status: 200, body: { 'publications' => [
-          { 'subdomain' => 'other', 'sections' => [{ 'id' => 1, 'name' => 'Not mine' }] },
-          { 'subdomain' => 'pub', 'custom_domain' => nil, 'sections' => [{ 'id' => 77, 'name' => 'BS' }] }
-        ] }.to_json)
+    def homepage(preloads)
+      "<html><head><script type=\"application/json\" id=\"preloads-json\">#{preloads.to_json}</script></head></html>"
     end
 
-    it 'lists the Sections of the publication at its host' do
+    it "lists the Sections from the homepage's preloads" do
+      stub_request(:get, 'https://pub.substack.com/')
+        .to_return(status: 200, body: homepage('pub' => { 'sections' => [{ 'id' => 77, 'name' => 'BS' }] }))
       expect(client.sections).to eq [{ 'id' => 77, 'name' => 'BS' }]
     end
 
-    it 'is empty when no publication matches' do
-      expect(described_class.new(session_cookie: cookie, publication_host: 'nope.substack.com').sections).to eq []
+    it 'is empty when the publication has no Sections' do
+      stub_request(:get, 'https://pub.substack.com/').to_return(status: 200, body: homepage('pub' => {}))
+      expect(client.sections).to eq []
+    end
+
+    it 'raises when the homepage has no preloads (blocked)' do
+      stub_request(:get, 'https://pub.substack.com/').to_return(status: 200, body: '<html>Just a moment…</html>')
+      expect { client.sections }.to raise_error(Substack::Client::Error, /preloads not found/)
+    end
+
+    it 'raises when the preloads are not JSON' do
+      stub_request(:get, 'https://pub.substack.com/')
+        .to_return(status: 200, body: '<script type="application/json" id="preloads-json">{nope</script>')
+      expect { client.sections }.to raise_error(Substack::Client::Error, /unparseable/)
     end
   end
 end
