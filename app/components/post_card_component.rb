@@ -13,7 +13,7 @@ class PostCardComponent < ViewComponent::Base
   attr_reader :post
 
   def path
-    public_blog_post_path(year: post.year, month: post.month, slug: post.slug)
+    helpers.post_path_for(post)
   end
 
   def date

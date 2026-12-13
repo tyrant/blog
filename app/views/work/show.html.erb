@@ -1,0 +1,32 @@
+<% content_for :title, "#{@post.title} · #{work_title}" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: work_post_url(year: @post.year, month: @post.month, slug: @post.slug) %>
+<% end %>
+
+<article class="wk-article">
+  <header class="wk-article__head">
+    <p class="wk-date"><time datetime="<%= @post.published_at.to_date.iso8601 %>"><%= @post.published_at.strftime("%-d %B %Y") %></time></p>
+    <h1 class="wk-h1"><%= @post.title %></h1>
+  </header>
+  <div class="wk-prose prose prose-lg max-w-none">
+    <%= @post.public_content_html.html_safe %>
+  </div>
+</article>
+
+<% copies = work_copies(@post) %>
+<% if copies.any? %>
+  <p class="wk-also">Also on <%= to_sentence(copies.map { |platform, url| link_to(platform, url, target: "_blank", rel: "noopener") }) %>.</p>
+<% end %>
+
+<%= render "work/subscribe" %>
+
+<nav class="wk-postnav" aria-label="Older and newer posts">
+  <% if @older %>
+    <%= link_to work_post_path_for(@older), class: "wk-postnav__link" do %><small>← Older</small><%= @older.title %><% end %>
+  <% else %>
+    <span></span>
+  <% end %>
+  <% if @newer %>
+    <%= link_to work_post_path_for(@newer), class: "wk-postnav__link wk-postnav__link--newer" do %><small>Newer →</small><%= @newer.title %><% end %>
+  <% end %>
+</nav>

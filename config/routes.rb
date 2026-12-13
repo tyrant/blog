@@ -69,6 +69,11 @@ Rails.application.routes.draw do
 
   get 'blog/:year/:month/:slug', to: 'posts#show', constraints: { year: /\d{4}/, month: /\d{1,2}/ }, as: :public_blog_post
 
+  # The tech blog: posts tagged Tech, in a layout of their own.
+  get "work", to: "work#index", as: :work
+  get "work/feed", to: "work#feed", as: :work_feed, defaults: { format: :rss }
+  get "work/:year/:month/:slug", to: "work#show", constraints: { year: /\d{4}/, month: /\d{1,2}/ }, as: :work_post
+
   scope module: :comfy, as: :comfy do
     scope module: :admin do
       # Passkey sign-in (see AdminSession / AdminAuthentication).

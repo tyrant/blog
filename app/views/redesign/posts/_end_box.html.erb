@@ -15,4 +15,7 @@
       Also on <%= safe_join(links[0...-1], ", ") %><%= " and " if links.size > 1 %><%= links.last %>.
     </p>
   <% end %>
+  <% if work_posts? %>
+    <p class="rd-endbox__also">Mikey also writes about web development, at <%= link_to work_title, work_path %>.</p>
+  <% end %>
 </section>

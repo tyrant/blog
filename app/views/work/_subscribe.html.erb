@@ -1,0 +1,11 @@
+<% if (url = work_publication&.subscribe_url) %>
+  <section class="wk-subscribe" aria-labelledby="wk-subscribe-heading">
+    <h2 id="wk-subscribe-heading">Get new posts by email</h2>
+    <p>Free, from Substack. Unsubscribe whenever you like.</p>
+    <%= form_with url: url, method: :get, local: true, class: "wk-subscribe__form", data: { turbo: false } do %>
+      <%= email_field_tag :email, nil, placeholder: "you@example.com", required: true, autocomplete: "email",
+                          id: "wk-subscribe-email", aria: { label: "Email address" } %>
+      <button type="submit" class="wk-btn">Subscribe</button>
+    <% end %>
+  </section>
+<% end %>

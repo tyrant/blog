@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<%# The tech blog's own layout (WorkController): plain, and with no links to the
+    rest of the site. It keeps the reader's light or dark choice. %>
+<html lang="en" class="work<%= " dark" if reading_settings.theme == "dark" %>" data-theme="<%= reading_settings.theme %>">
+  <head>
+    <title><%= content_for?(:title) ? yield(:title) : work_title %></title>
+    <%= yield :head %>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <script>
+      if (document.documentElement.dataset.theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.classList.add("dark");
+      }
+    </script>
+    <%= tag.link rel: "alternate", type: "application/rss+xml", title: work_title, href: work_feed_url %>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_include_tag "application", "data-turbo-track": "reload" %>
+
+    <%= render "layouts/analytics" %>
+  </head>
+
+  <body>
+    <a class="wk-skip" href="#main">Skip to the content</a>
+    <header class="wk-header">
+      <div class="wk-wrap wk-header__row">
+        <%= link_to work_title, work_path, class: "wk-title" %>
+        <nav class="wk-nav" aria-label="<%= work_title %>">
+          <%= link_to "Posts", work_path %>
+          <% if work_publication&.subscribe_url %>
+            <%= link_to "Subscribe", work_publication.subscribe_url %>
+          <% end %>
+          <%= link_to "RSS", work_feed_path %>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="wk-main">
+      <div class="wk-wrap">
+        <%= yield %>
+      </div>
+    </main>
+
+    <footer class="wk-footer">
+      <div class="wk-wrap">
+        <p>Written by Mikey Clarke in Wellington, New Zealand.</p>
+      </div>
+    </footer>
+  </body>
+</html>

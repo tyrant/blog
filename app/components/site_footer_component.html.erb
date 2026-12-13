@@ -12,6 +12,9 @@
       <ul>
         <li><%= link_to "Books", apocalypse_path %></li>
         <li><%= link_to "Blog", comfy_blog_posts_path %></li>
+        <% if helpers.work_posts? %>
+          <li><%= link_to "Tech blog", work_path %></li>
+        <% end %>
         <li><%= link_to "Reviews", reviews_page_path %></li>
         <li><%= link_to "Part 1, free", landing_index_path %></li>
         <li><%= link_to "Newsletter", newsletter_page_path %></li>

@@ -28,6 +28,18 @@
           <%= link_to "Patreon", SiteLinks::PATREON, class: "rd-btn rd-btn--ghost", target: "_blank", rel: "noopener" %>
         </p>
       </section>
+      <% if work_posts? %>
+        <section class="rd-box">
+          <h2>Into web development?</h2>
+          <p>Mikey’s tech writing has a blog and newsletter of its own, <%= work_title %>.</p>
+          <p class="rd-btnrow">
+            <%= link_to "Read it", work_path, class: "rd-btn rd-btn--ghost" %>
+            <% if (url = work_publication&.subscribe_url) %>
+              <%= link_to "Subscribe", url, class: "rd-btn rd-btn--ghost" %>
+            <% end %>
+          </p>
+        </section>
+      <% end %>
       <section class="rd-box">
         <h2>Rather have a book?</h2>
         <p>Part 1 of the Sex Commandos is free by email.</p>

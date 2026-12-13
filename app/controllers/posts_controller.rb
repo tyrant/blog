@@ -45,6 +45,9 @@ class PostsController < Comfy::Blog::PostsController
       else
         post_scope
       end.first!
+    # A tech blog post lives under /work.
+    return redirect_to(@cms_post.url(relative: true), status: :moved_permanently) if @cms_post.work?
+
     @cms_layout = @cms_post.layout
 
     years = @cms_site.blog_posts.published

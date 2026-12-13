@@ -27,6 +27,8 @@ module RedesignHelper
   end
 
   def post_path_for(post)
+    return work_post_path_for(post) if post.work?
+
     public_blog_post_path(year: post.year, month: post.month, slug: post.slug)
   end
 
