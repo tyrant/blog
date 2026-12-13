@@ -3,21 +3,30 @@
   = render "comfy/admin/cms/revisions/sidebar", record: @post, link: link
   .px-3.d-flex.flex-column
     - if @post.persisted?
-      %button.btn.btn-outline-secondary.btn-sm.btn-block.my-1{type: "button", id: "copy-for-medium", data: {post_id: @post.id, banner_url: asset_path('orig-bad-advice-banner.jpg')}}
+      %button.btn.btn-outline-secondary.btn-sm.btn-block.my-1{type: "button", id: "copy-for-medium", data: {post_id: @post.id, banner_url: (asset_path('orig-bad-advice-banner.jpg') unless @post.work?)}}
         Copy for Medium
 
     = button_to "Backfill this post's notes", comfy_admin_substack_blizzard_backfill_post_path, method: :post, params: { post_id: @post.id }, class: "btn btn-outline-primary btn-sm btn-block my-1", data: { confirm: "Backfill this post’s Substack notes now?" }
 
     - if @post.persisted?
+      - destination = @post.substack_destination
       %button.btn.btn-outline-primary.btn-sm.btn-block.my-1{type: "button", id: "sync-to-substack", data: {sync_url: sync_to_substack_comfy_admin_blog_post_path(@site, @post)}}
         Sync to Substack
+      %p.small.text-muted.mb-1#substack-destination
+        Syncs to #{destination.name}#{" · #{destination.section_name.presence || "its Section"}" if destination.in_section?(@post)}
+        - if destination.publication_host.blank?
+          %span.text-danger (no Substack address set yet)
+      - if destination.free_only? && @post.paywalled?
+        .alert.alert-warning.small.p-2.mb-1
+          #{destination.name} posts are free, so Substack gets all of it, but this
+          site still stops at the paywall line. Remove it to show the whole post here.
 
     - if @post.persisted?
       %button.btn.btn-outline-primary.btn-sm.btn-block.my-1{type: "button", id: "sync-to-bluesky", data: {sync_url: sync_to_bluesky_comfy_admin_blog_post_path(@site, @post)}}
         Sync to Bluesky
 
     - if @post.persisted?
-      - substack_config = SubstackSyncConfig.instance
+      - substack_config = @post.substack_destination
       - subtitle_template = substack_config.subtitle.to_s
       %button.btn.btn-outline-secondary.btn-sm.btn-block.my-1{type: "button", data: { subtitle_sample: true, template: subtitle_template, variables: substack_config.subtitle_variables_json.to_s, output: "post-subtitle-sample-output" }}
         Generate subtitle sample

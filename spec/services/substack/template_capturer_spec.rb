@@ -241,4 +241,33 @@ RSpec.describe Substack::TemplateCapturer do
 
     it { expect { capture }.to raise_error(/THANK YOU/) }
   end
+
+  describe 'another publication’s footer' do
+    subject(:capture) { described_class.execute(draft_id: 42, client: client, target: work) }
+
+    let(:work) { SubstackPublication.create!(key: 'work', name: 'WORK', category_label: 'Substack WORK') }
+    let(:blocks) do
+      [
+        { 'type' => 'paragraph', 'content' => [{ 'type' => 'text', 'text' => 'Thanks for reading' }] },
+        { 'type' => 'heading', 'attrs' => { 'textAlign' => 'center', 'level' => 4 },
+          'content' => [{ 'type' => 'text', 'text' => 'My website', 'marks' => [{ 'type' => 'link', 'attrs' => { 'href' => 'https://x' } }] }] }
+      ]
+    end
+
+    it 'is the whole draft, its links row a directive' do
+      capture
+      expect(work.reload.footer_json).to eq [blocks.first, { 'type' => 'syncPlatformLinks', 'attrs' => { 'textAlign' => 'center', 'level' => 4 } }]
+    end
+
+    it 'leaves the main publication’s footer alone' do
+      SubstackSyncConfig.instance.update!(footer_json: [{ 'type' => 'button' }])
+      capture
+      expect(SubstackSyncConfig.instance.footer_json).to eq [{ 'type' => 'button' }]
+    end
+
+    it 'refuses an empty draft' do
+      allow(client).to receive(:get_draft).with(42).and_return('draft_body' => { 'content' => [] }.to_json)
+      expect { capture }.to raise_error(/empty/)
+    end
+  end
 end

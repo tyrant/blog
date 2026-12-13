@@ -92,6 +92,13 @@ Rails.application.routes.draw do
         post :check_connection
         post :dismiss_pending_publish
         post :clear_pending_publishes
+        post :lookup_sections
+      end
+      resources :substack_publications,
+                as: :admin_substack_publications,
+                path: "admin/substack-publications",
+                only: %i[edit update] do
+        post :recapture, on: :member
       end
 
       resource :bluesky_sync_config,

@@ -10,11 +10,15 @@
 #   the run of quotation triplets    → syncQuotations {count}
 #   configured conditional sections  → syncIf {tag}
 # Only footer_json is written — the subtitle fields are left untouched.
+#
+# target is the publication whose footer it is: the main one by default, or a
+# SubstackPublication. Another publication's footer is the whole of a draft
+# written just to hold it (on that publication), as it has no post body above.
 module Substack
   class TemplateCapturer
     include ServiceInterface
 
-    arguments :draft_id, client: nil
+    arguments :draft_id, client: nil, target: nil
 
     # Sections wrapped in a tag conditional: a heading whose text includes the
     # phrase, through to (not including) the next subscribe block, gated on the
@@ -23,16 +27,19 @@ module Substack
     CONDITIONALS = [].freeze
 
     def execute
-      @client ||= Substack::Client.new
+      @target ||= SubstackSyncConfig.instance
+      @client ||= Substack::Client.new(publication_host: @target.publication_host)
       draft = @client.get_draft(@draft_id)
       content = Array(JSON.parse(draft["draft_body"].to_s)["content"])
 
-      template = below_body(content)
+      template = @target.is_a?(SubstackSyncConfig) ? below_body(content) : content.dup
+      raise "Draft #{@draft_id} is empty" if template.empty?
+
       substitute_links_row!(template)
       substitute_quotations!(template)
       wrap_conditionals!(template)
 
-      SubstackSyncConfig.instance.update!(footer_json: template)
+      @target.update!(footer_json: template)
       template
     end
 

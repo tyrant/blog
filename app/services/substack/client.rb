@@ -233,6 +233,19 @@ module Substack
       request(Net::HTTP::Get.new(pub_uri("/api/v1/drafts/#{draft_id}")))
     end
 
+    # The publication's Sections, as [{ "id", "name", … }]. Unofficial: they come
+    # with the cookie holder's subscriptions, under the publication matching this
+    # host (by its subdomain or custom domain). A draft files into one with
+    # draft_section_id.
+    def sections
+      host = @publication_host.to_s.downcase
+      publication = Array(request(Net::HTTP::Get.new(pub_uri("/api/v1/subscriptions")))["publications"]).find do |pub|
+        [pub["hostname"], pub["custom_domain"], ("#{pub["subdomain"]}.substack.com" if pub["subdomain"])]
+          .compact.map(&:downcase).include?(host)
+      end
+      Array(publication&.dig("sections"))
+    end
+
     def delete_draft(draft_id)
       request(Net::HTTP::Delete.new(pub_uri("/api/v1/drafts/#{draft_id}")))
     end

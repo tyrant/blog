@@ -9,6 +9,9 @@ class Comfy::Blog::Post < ActiveRecord::Base
 
   self.table_name = "comfy_blog_posts"
 
+  # Where the tech blog's posts live on the site (see #work?).
+  WORK_PATH = "work"
+
   # Substack audience the post mirrors to (the draft's `audience` field). Labels
   # drive the post-form select; values are Substack's own.
   SUBSTACK_AUDIENCES = {
@@ -68,9 +71,10 @@ class Comfy::Blog::Post < ActiveRecord::Base
   after_commit :queue_thumbnails, on: %i[create update], if: :is_published?
 
   # -- Instance Mathods --------------------------------------------------------
+  # A tech blog post lives under /work, the rest under /blog.
   def url(relative: false)
-    public_blog_path = ComfyBlog.config.public_blog_path
-    post_path = ["/", public_blog_path, year, month, slug].join("/").squeeze("/")
+    prefix = work? ? WORK_PATH : ComfyBlog.config.public_blog_path
+    post_path = ["/", prefix, year, month, slug].join("/").squeeze("/")
     [site.url(relative: relative), post_path].join
   end
 

@@ -31,4 +31,25 @@ RSpec.describe SyncAllSubstackPostsJob, type: :job do
       expect(SubstackPostSyncJob).to have_received(:perform_later).with(post_b.id)
     end
   end
+
+  describe 'tech blog posts' do
+    let!(:work_category) { create :category, label: 'Substack WORK', site: site }
+
+    before do
+      SubstackPublication.create!(key: 'work', name: 'WORK', category_label: 'Substack WORK')
+      BlogPostTag.without_mirror { post_a.tags << Tag.create!(name: 'Tech') }
+    end
+
+    it 'skips a post that has moved to another publication but isn’t linked there yet' do
+      described_class.new.perform
+      expect(SubstackPostSyncJob).to_not have_received(:perform_later).with(post_a.id)
+      expect(SubstackPostSyncJob).to have_received(:perform_later).with(post_b.id)
+    end
+
+    it 'syncs it once it’s linked on its new publication, just the once' do
+      create :categorization, category: work_category, categorized: post_a, data: { 'id' => 990 }
+      described_class.new.perform
+      expect(SubstackPostSyncJob).to have_received(:perform_later).with(post_a.id).once
+    end
+  end
 end

@@ -12,9 +12,12 @@ RSpec.describe Substack::PostSyncer do
   let(:client) { instance_double(Substack::Client) }
   let(:footer) { [{ 'type' => 'syncOriginalLink' }, { 'type' => 'button', 'attrs' => { 'text' => 'Subscribe now' } }] }
   let(:tags) { [{ 'name' => 'writing', 'id' => 't1' }, { 'name' => 'comedy', 'id' => 't2' }] }
+  let(:section_attrs) { {} }
   let(:config) do
     instance_double(SubstackSyncConfig, author_id: 42, publication_host: 'pub.substack.com',
-                                        subtitle_for: 'The fixed subtitle', footer_json: footer, default_tags: tags)
+                                        subtitle_for: 'The fixed subtitle', footer_json: footer, default_tags: tags,
+                                        category_label: 'Substack', 'quotations?': true, 'free_only?': false,
+                                        section_attrs_for: section_attrs)
   end
 
   def substack_categorization
@@ -428,6 +431,87 @@ RSpec.describe Substack::PostSyncer do
         sync
         expect(client).to_not have_received(:update_draft).with(1, hash_including(draft_body: include('self quote')))
       end
+    end
+  end
+
+  describe 'a post filed into a Section' do
+    let(:section_attrs) { { draft_section_id: 7, section_chosen: true } }
+
+    it 'files a new draft into it' do
+      allow(client).to receive(:create_draft).and_return('id' => 555, 'is_published' => false, 'slug' => nil)
+      sync
+      expect(client).to have_received(:update_draft).with(555, hash_including(draft_section_id: 7, section_chosen: true))
+    end
+
+    it 'files an existing draft into it on update' do
+      link!(url: 'https://pub.substack.com/p/live', data: { 'id' => 778 })
+      allow(client).to receive(:get_draft).with(778).and_return('id' => 778, 'is_published' => true, 'slug' => 'live')
+      sync
+      expect(client).to have_received(:update_draft).with(778, hash_including(:draft_body, draft_section_id: 7))
+    end
+  end
+
+  describe 'a tech blog post' do
+    subject(:sync) { described_class.execute(post_id: post.id, client: client) }
+
+    let!(:work) do
+      SubstackPublication.create!(key: 'work', name: 'WORK', category_label: 'Substack WORK', publication_host: 'work.substack.com',
+                                  footer_json: [{ 'type' => 'syncQuotations', 'attrs' => { 'count' => 3 } },
+                                                { 'type' => 'paragraph', 'content' => [{ 'type' => 'text', 'text' => 'Thanks' }] }])
+    end
+    let(:work_categorization) do
+      post.categorizations.joins(:category).find_by(comfy_cms_categories: { label: 'Substack WORK' })
+    end
+
+    before do
+      BlogPostTag.without_mirror { post.tags << Tag.create!(name: 'Tech') }
+      SubstackSyncConfig.instance.update!(author_id: 42, publication_host: 'pub.substack.com')
+      SubstackQuotation.create!(quotation: 'q', comment_url: 'https://x/comment/1', post_title: 'P', post_url: 'https://x/p',
+                                substack_user: create(:substack_user, name: 'A', handle: 'a'), previewable: true)
+      allow(client).to receive(:create_draft).and_return('id' => 555, 'is_published' => false, 'slug' => nil)
+    end
+
+    it 'syncs with its publication’s footer and no quotations' do
+      sync
+      expect(client).to have_received(:create_draft) do |args|
+        expect(args[:body_doc]['content'].map { it['type'] }).to eq %w[paragraph paragraph]
+        expect(args[:body_doc]['content'].last).to eq work.footer_json.last
+      end
+    end
+
+    it 'goes out free, with no paywall, even when the post is paid' do
+      post.update_columns(substack_audience: 'only_paid', content_cache: '<p>Free</p><hr class="paywall"><p>Paid</p>')
+      sync
+      expect(client).to have_received(:create_draft) do |args|
+        expect(args[:audience]).to eq 'everyone'
+        expect(args[:body_doc]['content'].map { it['type'] }).not_to include 'paywall'
+      end
+    end
+
+    it 'records its copy as a Substack WORK categorization on the publication' do
+      sync
+      expect(work_categorization).to have_attributes(url: 'https://work.substack.com/publish/post/555', data: { 'id' => 555 })
+    end
+
+    it 'leaves a copy already on the main publication alone, making a new draft' do
+      link!(url: 'https://pub.substack.com/p/old', data: { 'id' => 778 })
+      sync
+      expect(client).to have_received(:create_draft)
+      expect(substack_categorization).to have_attributes(url: 'https://pub.substack.com/p/old', data: { 'id' => 778 })
+    end
+
+    it 'puts the draft on the needs-publishing list under its publication once live' do
+      create :categorization, category: create(:category, site: site, label: 'Substack WORK'), categorized: post,
+                              url: 'https://work.substack.com/p/live', data: { 'id' => 990 }
+      allow(client).to receive(:get_draft).with(990).and_return('id' => 990, 'is_published' => true, 'slug' => 'live')
+      sync
+      expect(SubstackPendingPublish.find_by(draft_id: 990)).to have_attributes(publication_host: 'work.substack.com')
+    end
+
+    it 'adds none of the main publication’s default tags' do
+      SubstackSyncConfig.instance.update!(default_tags: tags)
+      sync
+      expect(client).not_to have_received(:add_tag)
     end
   end
 end

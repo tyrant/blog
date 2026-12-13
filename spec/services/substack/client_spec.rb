@@ -596,4 +596,24 @@ RSpec.describe Substack::Client do
       expect(attempts).to eq 1
     end
   end
+
+  describe '#sections' do
+    subject(:client) { described_class.new(session_cookie: cookie, publication_host: 'pub.substack.com') }
+
+    before do
+      stub_request(:get, %r{\Ahttps://(pub|nope)\.substack\.com/api/v1/subscriptions\z})
+        .to_return(status: 200, body: { 'publications' => [
+          { 'subdomain' => 'other', 'sections' => [{ 'id' => 1, 'name' => 'Not mine' }] },
+          { 'subdomain' => 'pub', 'custom_domain' => nil, 'sections' => [{ 'id' => 77, 'name' => 'BS' }] }
+        ] }.to_json)
+    end
+
+    it 'lists the Sections of the publication at its host' do
+      expect(client.sections).to eq [{ 'id' => 77, 'name' => 'BS' }]
+    end
+
+    it 'is empty when no publication matches' do
+      expect(described_class.new(session_cookie: cookie, publication_host: 'nope.substack.com').sections).to eq []
+    end
+  end
 end

@@ -8,6 +8,11 @@ require "base64"
 # Idempotent: the first sync creates a draft and stores its id on the post;
 # later syncs PUT that same draft. Draft writes are not Cloudflare-blocked from
 # the server IP, so this runs on the prod worker.
+#
+# The post's tags pick the publication (Post#substack_destination): the tech
+# blog's for a Tech post, otherwise the main one, filed into its Section by tag.
+# Each publication records its copy under its own categorization label, so a
+# post that moves keeps its old copy and gets a new draft on its new home.
 module Substack
   class PostSyncer
     include ServiceInterface
@@ -21,18 +26,22 @@ module Substack
       Rails.application.routes_reloader.execute_unless_loaded
 
       post = Comfy::Blog::Post.find(@post_id)
-      @config ||= SubstackSyncConfig.instance
+      @config ||= post.substack_destination
       @client ||= Substack::Client.new(publication_host: @config.publication_host)
 
       doc = HtmlToProseMirror.execute(html: post.content_cache.to_s, image_resolver: method(:resolve_image))
       # Drop any Original link the post baked into its own body (often a stale
       # slug); the mirror owns that block, canonically rebuilt from post.url.
       doc["content"].reject! { |block| original_link_block?(block) }
-      insert_random_quotation!(doc["content"], post)
+      # A publication whose posts are always free gets no paywall, whatever the
+      # post's own marker says.
+      doc["content"].reject! { |block| block["type"] == "paywall" } if @config.free_only?
+      insert_random_quotation!(doc["content"], post) if @config.quotations?
       # Everything below the body is the stored template (platform links, footer
       # boilerplate, random quotations, tag-conditional sections), resolved per
       # post — directives expand here and never reach Substack.
-      doc["content"].concat(TemplateResolver.resolve(@config.footer_json, post: post))
+      doc["content"].concat(TemplateResolver.resolve(@config.footer_json, post: post,
+                                                     quotations: (@config.quotations? ? nil : [])))
       bylines  = [{ id: @config.author_id, is_guest: false }]
 
       categorization = substack_categorization(post)
@@ -45,13 +54,13 @@ module Substack
           @client.update_draft(substack_id,
             draft_title: post.title.to_s, draft_subtitle: @config.subtitle_for(post),
             draft_body: JSON.generate(doc), draft_bylines: bylines,
-            audience: post.effective_substack_audience, should_send_email: false)
+            audience: audience(post), should_send_email: false, **@config.section_attrs_for(post))
         end
         if remote["is_published"]
           # Never publish automatically: the edit waits in the draft, listed
           # under "needs publishing" until it's Updated by hand. Never re-slug a
           # published post — that would change its public URL.
-          SubstackPendingPublish.record!(substack_id, post.title)
+          SubstackPendingPublish.record!(substack_id, post.title, host: @config.publication_host)
         else
           # Still a draft — safe to (re-)slug it to match the Comfy post.
           apply_slug(substack_id, post, bylines)
@@ -64,12 +73,13 @@ module Substack
         # published). First publish stays a deliberate, manual step.
         created = Substack::Client.retrying_subtitle_rejection do
           @client.create_draft(title: post.title.to_s, subtitle: @config.subtitle_for(post), body_doc: doc,
-            bylines: bylines, audience: post.effective_substack_audience)
+            bylines: bylines, audience: audience(post))
         end
         # Give the new post the Comfy post's slug (new drafts only — never
-        # re-slug an existing published post). Substack ignores slug on create,
-        # so it's a follow-up update.
+        # re-slug an existing published post) and its Section. Substack ignores
+        # both on create, so they're follow-up updates.
         apply_slug(created.fetch("id"), post, bylines)
+        apply_section(created.fetch("id"), post, bylines)
         apply_default_tags(created.fetch("id"))
         link_categorization!(post, categorization, created)
         created.fetch("id")
@@ -95,8 +105,13 @@ module Substack
       substack_categorization(post)&.url
     end
 
+    # The post's copy on its publication.
     def substack_categorization(post)
-      post.categorizations.joins(:category).find_by(comfy_cms_categories: { label: "Substack" })
+      post.categorizations.joins(:category).find_by(comfy_cms_categories: { label: @config.category_label })
+    end
+
+    def audience(post)
+      @config.free_only? ? "everyone" : post.effective_substack_audience
     end
 
     # The Substack post id for a categorization: the stored data["id"] if present,
@@ -149,6 +164,13 @@ module Substack
       Rails.logger.warn("[SubstackSync] could not set slug #{slug.inspect} on #{draft_id}: #{e.message}")
     end
 
+    # File a new draft into its Section (or the main stream), once the
+    # publication has a Section set.
+    def apply_section(draft_id, post, bylines)
+      attrs = @config.section_attrs_for(post)
+      @client.update_draft(draft_id, draft_bylines: bylines, **attrs) if attrs.any?
+    end
+
     # Assign the publication's default tags to a new post. Best-effort per tag so
     # one failure never breaks the sync. New posts only — applied on create.
     def apply_default_tags(post_id)
@@ -160,7 +182,7 @@ module Substack
     end
 
     def substack_category(site)
-      Comfy::Cms::Category.find_or_create_by!(site: site, label: "Substack", categorized_type: "Comfy::Blog::Post")
+      Comfy::Cms::Category.find_or_create_by!(site: site, label: @config.category_label, categorized_type: "Comfy::Blog::Post")
     end
 
     def canonical_url(remote)

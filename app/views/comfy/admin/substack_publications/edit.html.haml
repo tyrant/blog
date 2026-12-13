@@ -1,0 +1,52 @@
+.page-header
+  %h2= @publication.name
+
+%p.text-muted
+  Posts tagged #{Tag::TECH} sync here, recorded on each post as a
+  “#{@publication.category_label}” categorization. They go out free, with no
+  quotations. It shares the session cookie and author set in the
+  = succeed "." do
+    = link_to "main Substack settings", edit_comfy_admin_substack_sync_config_path
+
+= comfy_form_with model: @publication, scope: :substack_publication, url: comfy_admin_substack_publication_path(@publication), method: :patch do |form|
+
+  = form.text_field :name, label: "Name"
+
+  = form.text_field :publication_host,
+                    label: "Substack address, e.g. whywontitjustwork.substack.com"
+
+  = form.text_area :subtitle,
+                   label: "Subtitle template — used for every post",
+                   style: "field-sizing: content;"
+
+  .json-fields
+    = form.text_area :subtitle_variables_json,
+                     label: "Subtitle template variables — JSON: { \"var\": [\"choice\", …] }; each {{ var }} renders a random choice",
+                     style: "font-family: monospace; min-height: 6rem;",
+                     data: { 'cms-cm-mode': 'application/json', 'cms-cm-fold-root': true }
+
+  .form-group.mb-3
+    %label.form-text.text-muted Preview
+    .d-flex.align-items-center
+      %button.btn.btn-outline-secondary.btn-sm.mr-2{type: "button", data: { subtitle_sample: true, template_field: "substack_publication_subtitle", variables_field: "substack_publication_subtitle_variables_json", output: "subtitle_sample_output" }}
+        Generate sample
+      %textarea.form-control.form-control-sm{readonly: true, id: "subtitle_sample_output", placeholder: "Sample output…"}
+
+  = form.text_area :footer_json_text,
+                   label: "Footer blocks (ProseMirror JSON), added below every post",
+                   style: "font-family: monospace; min-height: 16rem;",
+                   data: { 'cms-cm-mode': 'application/json', 'cms-cm-fold-root': true }
+
+  = form.form_actions do
+    = submit_tag "Save", class: "btn btn-primary ml-sm-1"
+
+%hr
+%h5 Capture the footer from a draft
+%p.text-muted.small
+  Write the footer as the whole body of a draft on this publication, then give
+  its id (from the draft’s editor address). A heading whose first link reads
+  “My website” becomes the links row, rebuilt for each post from its
+  categorizations. Overwrites the footer above.
+= form_with url: recapture_comfy_admin_substack_publication_path(@publication), method: :post, class: "form-inline" do
+  = text_field_tag :reference_draft_id, nil, placeholder: "draft id", class: "form-control mr-2"
+  = submit_tag "Capture", class: "btn btn-outline-secondary"

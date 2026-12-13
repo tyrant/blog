@@ -1,9 +1,13 @@
 # frozen_string_literal: true
 
 class Tag < ApplicationRecord
-  # The topical tags surfaced publicly (post pills + BLOG nav submenu). Migrated
-  # off Comfy Categories, so these mirror the old ComfyCmsCategoryMethods labels.
-  PUBLIC_NAMES = ["Whimsy", "NSFW", "Shite Advice"].freeze
+  # Posts tagged Tech belong to the tech blog: they live under /work on the site
+  # and sync to its own Substack publication (SubstackPublication.work).
+  TECH = "Tech"
+
+  # The topical tags surfaced publicly (post pills + BLOG nav submenu). The first
+  # three moved here off Comfy Categories, which now only record a post's copies.
+  PUBLIC_NAMES = ["Whimsy", "NSFW", "Shite Advice", TECH].freeze
 
   has_many :blog_post_tags, dependent: :destroy
   has_many :posts, through: :blog_post_tags, source: :post

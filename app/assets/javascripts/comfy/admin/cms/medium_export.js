@@ -31,9 +31,11 @@ window.CMS.mediumExport = {
       return;
     }
 
-    // Format for Medium: title, banner image, then content
-    const bannerImg = `<img src="${bannerUrl}" alt="Bad Advice from the Sexyverse">`;
-    const html = `<p>${bannerImg}</p>\n${content}`;
+    // Format for Medium: title, banner image, then content. Tech blog posts
+    // have no banner (the button carries none for them).
+    const html = bannerUrl
+      ? `<p><img src="${bannerUrl}" alt="Bad Advice from the Sexyverse"></p>\n${content}`
+      : content;
 
     // Copy to clipboard as HTML
     this.copyHtmlToClipboard(html);

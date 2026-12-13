@@ -10,10 +10,11 @@ class SubstackPendingPublish < ApplicationRecord
   scope :oldest_first, -> { order(:created_at) }
 
   # Mark draft_id as awaiting a manual publish — one entry per draft, carrying
-  # the latest title.
-  def self.record!(draft_id, title)
+  # the latest title. host is the draft's publication, when it isn't the main one.
+  def self.record!(draft_id, title, host: nil)
     pending = find_or_initialize_by(draft_id: draft_id)
     pending.title = title if title.present?
+    pending.publication_host = main_host?(host) ? nil : host
     pending.touch if pending.persisted?
     pending.save!
   end
@@ -23,13 +24,14 @@ class SubstackPendingPublish < ApplicationRecord
   # Best-effort: the admin pages call this on load, so any Substack failure
   # leaves the remaining entries pending rather than breaking the page (and one
   # failure — dead cookie, timeout — would usually fail the rest too, so stop).
+  # Each draft is read from its own publication.
   def self.reconcile!(scope = all, client: nil)
     pending = scope.to_a
     return if pending.empty?
 
-    client ||= Substack::Client.new
+    clients = Hash.new { |all, host| all[host] = client || Substack::Client.new(publication_host: host) }
     pending.each do |entry|
-      entry.destroy! if published_as_drafted?(client.get_draft(entry.draft_id))
+      entry.destroy! if published_as_drafted?(clients[entry.host].get_draft(entry.draft_id))
     end
   rescue => e
     Rails.logger.warn("[SubstackPendingPublish] reconcile stopped: #{e.message}")
@@ -61,7 +63,22 @@ class SubstackPendingPublish < ApplicationRecord
   end
   private_class_method :comparable_body, :strip_node_ids
 
+  def self.main_host?(host)
+    host.blank? || host == SubstackSyncConfig.instance.publication_host
+  end
+  private_class_method :main_host?
+
+  # The draft's publication's address: its own, or the main one's.
+  def host
+    publication_host.presence || SubstackSyncConfig.instance.publication_host
+  end
+
   def editor_url
-    SubstackSyncConfig.instance.draft_editor_url(draft_id)
+    "https://#{host}/publish/post/#{draft_id}"
+  end
+
+  # The publication's name, for a draft on one besides the main one.
+  def other_publication_name
+    SubstackPublication.find_by(publication_host: publication_host)&.name if publication_host.present?
   end
 end

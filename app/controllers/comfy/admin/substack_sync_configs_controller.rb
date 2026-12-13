@@ -54,6 +54,21 @@ class Comfy::Admin::SubstackSyncConfigsController < Comfy::Admin::Cms::BaseContr
     redirect_to edit_comfy_admin_substack_sync_config_path
   end
 
+  # Lists the main publication's Sections (name and id) from Substack, to pick
+  # the one Whimsy posts file into.
+  def lookup_sections
+    sections = Substack::Client.new.sections
+    if sections.empty?
+      flash[:warning] = "Substack lists no Sections for #{@config.publication_host}. Make one in its settings first."
+    else
+      flash[:success] = "Sections: #{sections.map { |section| "#{section["name"]} (id #{section["id"]})" }.join(", ")}."
+    end
+  rescue => e
+    flash[:danger] = "Couldn't look up the Sections: #{e.message}"
+  ensure
+    redirect_to edit_comfy_admin_substack_sync_config_path
+  end
+
   # Full re-sync of every Substack-linked post on the prod worker.
   def sync_all
     SyncAllSubstackPostsJob.perform_later
@@ -71,7 +86,8 @@ class Comfy::Admin::SubstackSyncConfigsController < Comfy::Admin::Cms::BaseContr
   end
 
   def config_params
-    params.require(:substack_sync_config).permit(:subtitle, :subtitle_variables_json, :footer_json_text, :quotation_rotation_enabled, :quotation_rotation_days, :reviews_draft_id)
+    params.require(:substack_sync_config).permit(:subtitle, :subtitle_variables_json, :footer_json_text, :quotation_rotation_enabled, :quotation_rotation_days, :reviews_draft_id,
+                                                 :section_id, :section_name, :section_tag)
   end
 
 end

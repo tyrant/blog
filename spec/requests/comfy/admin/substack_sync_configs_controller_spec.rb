@@ -196,4 +196,45 @@ RSpec.describe 'Comfy::Admin::SubstackSyncConfigsController', type: :request do
 
     it { expect(response).to redirect_to comfy_admin_sign_in_path }
   end
+
+  describe 'the Section' do
+    it 'saves its id, name and tag' do
+      patch comfy_admin_substack_sync_config_path, headers: admin_headers,
+            params: { substack_sync_config: { section_id: '77', section_name: 'BS', section_tag: 'Whimsy' } }
+      expect(SubstackSyncConfig.instance).to have_attributes(section_id: 77, section_name: 'BS', section_tag: 'Whimsy')
+    end
+
+    it 'looks up the Sections on Substack' do
+      client = instance_double(Substack::Client, sections: [{ 'id' => 77, 'name' => 'BS' }])
+      allow(Substack::Client).to receive(:new).and_return(client)
+      post lookup_sections_comfy_admin_substack_sync_config_path, headers: admin_headers
+      expect(flash[:success]).to eq 'Sections: BS (id 77).'
+    end
+
+    it 'says when there are none' do
+      allow(Substack::Client).to receive(:new).and_return(instance_double(Substack::Client, sections: []))
+      post lookup_sections_comfy_admin_substack_sync_config_path, headers: admin_headers
+      expect(flash[:warning]).to include 'no Sections'
+    end
+  end
+
+  describe 'the other publications' do
+    let!(:work) { SubstackPublication.create!(key: 'work', name: 'WORK', category_label: 'Substack WORK') }
+
+    it 'links to each one’s settings' do
+      get edit_comfy_admin_substack_sync_config_path, headers: admin_headers
+      expect(response.body).to include edit_comfy_admin_substack_publication_path(work)
+    end
+
+    it 'names a pending draft’s publication' do
+      SubstackSyncConfig.instance.update_column(:publication_host, 'pub.substack.com')
+      work.update!(publication_host: 'work.substack.com')
+      SubstackPendingPublish.create!(draft_id: 7, title: 'A tech post', publication_host: 'work.substack.com')
+      allow(SubstackPendingPublish).to receive(:reconcile!)
+      get edit_comfy_admin_substack_sync_config_path, headers: admin_headers
+      item = Nokogiri::HTML(response.body).css('li').find { it.text.include?('A tech post') }
+      expect(item.at_css('a')['href']).to eq 'https://work.substack.com/publish/post/7'
+      expect(item.at_css('.badge').text).to eq 'WORK'
+    end
+  end
 end

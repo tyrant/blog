@@ -78,6 +78,44 @@ RSpec.describe 'Comfy::Admin::Blog::PostsController', type: :request do
     it 'renders a generate-subtitle-sample button carrying the config template' do
       expect(response.body).to include 'data-subtitle-sample'
     end
+
+    it 'says the post syncs to the main publication' do
+      expect(response.body).to include 'Syncs to Sexyverse Advice'
+    end
+  end
+
+  describe 'GET edit for a post that syncs elsewhere' do
+    def edit_page
+      get edit_comfy_admin_blog_post_path(site_id: site.id, id: blog_post.id), headers: admin_headers
+      Nokogiri::HTML(response.body)
+    end
+
+    it 'names the Section a Whimsy post files into' do
+      SubstackSyncConfig.instance.update!(publication_host: 'pub.substack.com', section_id: 77, section_name: 'Believe your own BS')
+      BlogPostTag.without_mirror { blog_post.tags << Tag.create!(name: 'Whimsy') }
+      expect(edit_page.at_css('#substack-destination').text.squish).to eq 'Syncs to Sexyverse Advice · Believe your own BS'
+    end
+
+    context 'a tech blog post' do
+      before do
+        SubstackPublication.create!(key: 'work', name: 'Why won’t it just WORK?', category_label: 'Substack WORK')
+        BlogPostTag.without_mirror { blog_post.tags << Tag.create!(name: 'Tech') }
+      end
+
+      it 'names the tech blog and warns while it has no address' do
+        expect(edit_page.at_css('#substack-destination').text.squish)
+          .to eq 'Syncs to Why won’t it just WORK? (no Substack address set yet)'
+      end
+
+      it 'warns that a paywall line still cuts the post short on the site' do
+        blog_post.update_column(:content_cache, '<p>Free</p><hr class="paywall"><p>Paid</p>')
+        expect(edit_page.text).to include 'site still stops at the paywall line'
+      end
+
+      it 'copies for Medium without the advice banner' do
+        expect(edit_page.at_css('#copy-for-medium')['data-banner-url']).to be_nil
+      end
+    end
   end
 
   describe 'GET /admin/sites/:site_id/blog-posts/:id/edit (newer/older navigation)' do

@@ -31,6 +31,18 @@ module ComfyBlogPostMethods
       tags.exists?(name: 'NSFW')
     end
 
+    # Whether the post belongs to the tech blog, "Why won't it just WORK?": it
+    # lives under /work and syncs to that blog's own Substack publication.
+    def work?
+      tags.any? { it.name.casecmp?(Tag::TECH) }
+    end
+
+    # Where the post syncs on Substack: the tech blog's publication for a work
+    # post, otherwise the main one (filing into its Section by tag).
+    def substack_destination
+      SubstackPublication.for_post(self) || SubstackSyncConfig.instance
+    end
+
     # We would like the immediate prev/nek posts straddling this post, ordered
     # by published_at:
     #   self.prev: post_preceding_self

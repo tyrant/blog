@@ -298,4 +298,54 @@ RSpec.describe SubstackSyncConfig do
       expect { described_class.instance }.to_not raise_error
     end
   end
+
+  describe 'the Section' do
+    let(:site) { create :site }
+    let(:post) { create :post, site: site }
+    let(:config) { described_class.instance }
+
+    def tag(*names)
+      BlogPostTag.without_mirror { names.each { post.tags << Tag.find_or_create_by!(name: it) } }
+    end
+
+    context 'before one is set' do
+      before { tag 'Whimsy' }
+
+      it 'files nothing into it and leaves drafts’ Sections alone' do
+        expect(config.in_section?(post)).to be false
+        expect(config.section_attrs_for(post)).to eq({})
+      end
+    end
+
+    context 'once one is set' do
+      before { config.update!(section_id: 77) }
+
+      it 'files a post with its tag into it' do
+        tag 'whimsy'
+        expect(config.section_attrs_for(post)).to eq(draft_section_id: 77, section_chosen: true)
+      end
+
+      it 'files any other post into the main stream' do
+        expect(config.section_attrs_for(post)).to eq(draft_section_id: nil, section_chosen: true)
+      end
+
+      it 'keeps an advice post in the main stream even with the Section’s tag' do
+        tag 'Whimsy', 'Shite Advice'
+        expect(config.in_section?(post)).to be false
+      end
+
+      it 'follows a changed Section tag' do
+        config.update!(section_tag: 'Musings')
+        tag 'Musings'
+        expect(config.in_section?(post)).to be true
+      end
+    end
+  end
+
+  describe 'as a destination' do
+    it 'is the main publication, recorded as Substack categorizations' do
+      expect(described_class.instance).to have_attributes(name: 'Sexyverse Advice', category_label: 'Substack',
+                                                          'quotations?': true, 'free_only?': false)
+    end
+  end
 end

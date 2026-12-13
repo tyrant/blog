@@ -27,6 +27,8 @@
       - @pending_publishes.each do |pending|
         %li.d-flex.align-items-center.mb-1
           = link_to pending.title.presence || "Draft #{pending.draft_id}", pending.editor_url, target: "_blank", class: "mr-2"
+          - if (other = pending.other_publication_name)
+            %span.badge.badge-info.mr-2= other
           %span.text-muted.small.mr-2 since #{time_ago_in_words(pending.updated_at)} ago
           = button_to "Done", dismiss_pending_publish_comfy_admin_substack_sync_config_path(id: pending.id),
                       method: :post, class: "btn btn-outline-secondary btn-sm py-0", form: { class: "d-inline" }
@@ -66,15 +68,40 @@
   = form.text_field :reviews_draft_id,
                     label: "Reviews page 1 — Substack draft id (e.g. 207698961). Pages 2+ are auto-created in groups of 20."
 
+  %h5.mt-4 Section
+  %p.text-muted.small
+    Posts tagged with the Section’s tag sync into it (unless they’re also tagged
+    #{SubstackSyncConfig::MAIN_TAG}); the rest go to the main stream. Leave the id
+    blank and syncing leaves every post’s Section alone. Once set, re-syncing a
+    published post moves it, waiting for its Update.
+  = form.text_field :section_id, label: "Section id (use “Look up Sections” below)"
+  = form.text_field :section_name, label: "Section name, for the admin pages"
+  = form.text_field :section_tag, label: "Tag whose posts sync into the Section"
+
   = form.form_actions do
     = submit_tag "Save", class: "btn btn-primary ml-sm-1"
+
+= form_with url: lookup_sections_comfy_admin_substack_sync_config_path, method: :post, class: "mb-3" do
+  = submit_tag "Look up Sections", class: "btn btn-outline-secondary btn-sm"
+
+%hr
+%h5 Other publications
+%ul
+  - SubstackPublication.order(:id).each do |publication|
+    %li
+      = link_to publication.name, edit_comfy_admin_substack_publication_path(publication)
+      %span.text-muted.small
+        = publication.publication_host.presence || "no address yet"
+        · posts tagged #{Tag::TECH}
 
 %hr
 %h5 Re-sync all posts
 %p.text-muted.small
   Runs a full Substack sync of every linked post on the worker (rebuilds body,
-  images, footer template, tags, subtitle) as draft edits. Nothing is published:
+  images, footer template, tags, subtitle, Section) as draft edits. Nothing is published:
   already-published posts join the needs-publishing list above for a manual Update.
+  A post that has moved publication (say, newly tagged #{Tag::TECH}) is skipped:
+  its Sync button makes its first draft there.
 = form_with url: sync_all_comfy_admin_substack_sync_config_path, method: :post do
   = submit_tag "Re-sync all posts now", class: "btn btn-outline-secondary"
 

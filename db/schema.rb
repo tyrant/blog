@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_10_000001) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_13_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -426,7 +426,22 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_10_000001) do
     t.string "title"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "publication_host"
     t.index ["draft_id"], name: "index_substack_pending_publishes_on_draft_id", unique: true
+  end
+
+  create_table "substack_publications", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.string "publication_host"
+    t.string "category_label", null: false
+    t.text "subtitle"
+    t.text "subtitle_variables_json"
+    t.jsonb "footer_json"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_label"], name: "index_substack_publications_on_category_label", unique: true
+    t.index ["key"], name: "index_substack_publications_on_key", unique: true
   end
 
   create_table "substack_quotations", force: :cascade do |t|
@@ -509,6 +524,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_10_000001) do
     t.jsonb "reviews_extra_draft_ids", default: [], null: false
     t.integer "reviews_page_size", default: 20, null: false
     t.jsonb "reviews_page_fingerprints", default: {}, null: false
+    t.bigint "section_id"
+    t.string "section_name"
+    t.string "section_tag", default: "Whimsy", null: false
   end
 
   create_table "substack_users", force: :cascade do |t|

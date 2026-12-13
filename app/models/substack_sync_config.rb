@@ -1,16 +1,20 @@
 # frozen_string_literal: true
 
+# The account-wide Substack settings (session cookie, author, Reviews pages,
+# quotation rotation), which are also the main publication's, Sexyverse Advice:
+# where every post syncs unless it's tagged for another (SubstackPublication).
 class SubstackSyncConfig < ApplicationRecord
-  # nil is allowed so the singleton row can be first_or_create!'d empty; a set
-  # footer must be a JSON array of ProseMirror blocks.
-  validate :footer_json_is_array
+  include SubstackDestination
+
+  NAME = "Sexyverse Advice"
+  CATEGORY_LABEL = "Substack"
+
+  # A post with the main publication's own tag stays out of the Section even
+  # when it also carries the Section's tag.
+  MAIN_TAG = "Shite Advice"
+
   validates :quotation_rotation_days, numericality: { only_integer: true, greater_than: 0 }
   validates :reviews_page_size, numericality: { only_integer: true, greater_than: 0 }
-
-  # Tidy the subtitle variables JSON on save: sort each array's entries
-  # alphabetically and pretty-print (one entry per line). Invalid JSON is left
-  # untouched for the author to fix.
-  before_save :normalize_subtitle_variables_json
 
   def self.instance
     first_or_create!
@@ -45,11 +49,31 @@ class SubstackSyncConfig < ApplicationRecord
     quotations_rotated_at.nil? || quotations_rotated_at + quotation_rotation_days.days <= Time.current
   end
 
-  # The subtitle to mirror for every post: the single subtitle template, rendered
-  # with a random pick per {{ variable }} from subtitle_variables. (The post arg
-  # is kept for the caller's sake — the subtitle no longer varies by post/tag.)
-  def subtitle_for(_post)
-    Substack::SubtitleTemplate.render(subtitle.to_s, subtitle_variables)
+  # --- As a destination (see SubstackDestination) ------------------------------
+
+  def name = NAME
+  def category_label = CATEGORY_LABEL
+
+  # Its posts carry quotations (at the top and in the footer), and keep the
+  # audience set on each post.
+  def quotations? = true
+  def free_only? = false
+
+  # Whether a post files into the Section: once one is set, any post with the
+  # Section's tag, unless it also has the main publication's own.
+  def in_section?(post)
+    return false if section_id.blank?
+
+    names = post.tags.map { it.name.downcase }
+    names.include?(section_tag.to_s.downcase) && names.exclude?(MAIN_TAG.downcase)
+  end
+
+  # The draft fields that file a post into the Section or the main stream, once
+  # a Section is set. Nothing before then, so drafts stay as Substack has them.
+  def section_attrs_for(post)
+    return {} if section_id.blank?
+
+    { draft_section_id: in_section?(post) ? section_id : nil, section_chosen: true }
   end
 
   # The ordered Substack draft ids of the Reviews pages: page 1 is reviews_draft_id
@@ -110,57 +134,5 @@ class SubstackSyncConfig < ApplicationRecord
   def review_url(number)
     page = (number - 1) / reviews_page_size + 1
     "https://#{publication_host}/p/#{self.class.reviews_page_slug(page)}?open=false#%C2%A7#{number}"
-  end
-
-  # Substack's editor for a draft/post — where a manual Update/Publish happens.
-  def draft_editor_url(draft_id)
-    "https://#{publication_host}/publish/post/#{draft_id}"
-  end
-
-  # The subtitle template variables ({ "var" => ["a", "b"] }) parsed from the JSON
-  # textarea; empty hash when unset or unparseable (the author keeps it consistent).
-  def subtitle_variables
-    return {} if subtitle_variables_json.blank?
-
-    parsed = JSON.parse(subtitle_variables_json)
-    parsed.is_a?(Hash) ? parsed : {}
-  rescue JSON::ParserError
-    {}
-  end
-
-  # The footer edited as pretty JSON text in the admin form.
-  def footer_json_text
-    JSON.pretty_generate(footer_json || [])
-  end
-
-  def footer_json_text=(value)
-    @footer_json_text_invalid = false
-    self.footer_json = JSON.parse(value.to_s)
-  rescue JSON::ParserError
-    @footer_json_text_invalid = true
-  end
-
-  private
-
-  def footer_json_is_array
-    if @footer_json_text_invalid
-      errors.add(:footer_json, "must be valid JSON")
-    elsif !footer_json.nil? && !footer_json.is_a?(Array)
-      errors.add(:footer_json, "must be a JSON array of blocks")
-    end
-  end
-
-  def normalize_subtitle_variables_json
-    return if subtitle_variables_json.blank?
-
-    parsed = JSON.parse(subtitle_variables_json)
-    return unless parsed.is_a?(Hash)
-
-    sorted = parsed.transform_values do |value|
-      value.is_a?(Array) ? value.sort_by { |entry| entry.to_s.downcase } : value
-    end
-    self.subtitle_variables_json = JSON.pretty_generate(sorted)
-  rescue JSON::ParserError
-    nil # leave invalid JSON exactly as entered
   end
 end
