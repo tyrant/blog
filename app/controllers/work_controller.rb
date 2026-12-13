@@ -28,6 +28,6 @@ class WorkController < Comfy::Cms::BaseController
   private
 
   def posts
-    @cms_site.blog_posts.published.for_tag(Tag::TECH)
+    @cms_site.blog_posts.published.work
   end
 end

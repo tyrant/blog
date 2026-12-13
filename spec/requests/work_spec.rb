@@ -101,6 +101,12 @@ RSpec.describe 'The tech blog at /work', type: :request do
     expect(page.at_css('h1').text).to eq 'That page isn’t here'
   end
 
+  it 'finds its posts however the Tech tag is cased' do
+    tech.update!(name: 'tech')
+    get '/work'
+    expect(page.css('.wk-item__title').size).to eq 2
+  end
+
   it 'has an RSS feed of the tech posts' do
     get '/work/feed'
     feed = Nokogiri::XML(response.body)

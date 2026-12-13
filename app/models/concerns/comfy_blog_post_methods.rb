@@ -27,6 +27,11 @@ module ComfyBlogPostMethods
 
     scope :nsfw_banished, -> (banish) { banish ? nsfw_banished! : where('1=1') }
 
+    # The tech blog's posts (see #work?), however the tag's name is cased.
+    scope :work, -> {
+      where(id: BlogPostTag.joins(:tag).where("lower(tags.name) = lower(?)", Tag::TECH).select(:comfy_blog_post_id))
+    }
+
     def nsfw?
       tags.exists?(name: 'NSFW')
     end

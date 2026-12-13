@@ -18,7 +18,7 @@ module WorkHelper
   def work_posts?
     return @work_posts if defined?(@work_posts)
 
-    @work_posts = Comfy::Blog::Post.published.for_tag(Tag::TECH).exists?
+    @work_posts = Comfy::Blog::Post.published.work.exists?
   end
 
   def work_post_path_for(post)
