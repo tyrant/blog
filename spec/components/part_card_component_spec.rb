@@ -10,7 +10,8 @@ RSpec.describe PartCardComponent, type: :component do
   context 'with the free part' do
     let(:part) { BookPart.all.first }
 
-    it { expect(page).to have_link 'Read it free', href: '/landing' }
+    it { expect(page).to have_link 'Find out more', href: '/the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-one-the-knights-of-raw-phwoar' }
+    it { expect(page).to have_css 'a.rd-btn:not(.rd-btn--alt)', text: 'Find out more' }
     it { expect(page).to have_css '.rd-chip', text: 'Free' }
     it { expect(page).to have_css 'img[alt="Cover of Part 1: The Knights of Raw Phwoar"]' }
   end
