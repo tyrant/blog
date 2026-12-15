@@ -49,6 +49,14 @@ RSpec.describe 'The tech blog at /work', type: :request do
       expect(internal).to all(start_with('/work'))
     end
 
+    # The main site's layout carries a different marker, so a Turbo click from
+    # it into /work does a full load and /work gets its own <html> class.
+    it 'marks its layout for Turbo, apart from the main site' do
+      marker = page.at_css('meta[name="site-layout"]')
+      expect(marker['content']).to eq 'work'
+      expect(marker['data-turbo-track']).to eq 'reload'
+    end
+
     it 'offers a subscription to its own Substack' do
       expect(page.at_css('.wk-subscribe__form')['action']).to eq 'https://work.substack.com/subscribe'
     end

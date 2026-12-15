@@ -40,6 +40,10 @@ RSpec.describe 'PagesController', type: :request do
 
     before { get '/faq' }
 
+    it 'marks the main layout for Turbo, apart from /work' do
+      expect(Nokogiri::HTML(response.body).at_css('meta[name="site-layout"][data-turbo-track="reload"]')['content']).to eq 'redesign'
+    end
+
     it 'says which parts are in stores, with links, and which are still to come back' do
       expect(answer.text.squish).to eq 'Part 2 is out now on Amazon Kindle. Parts 3 and 4 are moving to new stores and will be back on ' \
                                        'Amazon, Apple Books and Google Play soon. Join the newsletter to hear when.'

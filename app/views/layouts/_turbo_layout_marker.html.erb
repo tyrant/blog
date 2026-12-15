@@ -1,0 +1,5 @@
+<%# Names this layout in a tag Turbo tracks. The layouts share one stylesheet but
+    scope it by the <html> class (html.redesign, html.work), and a Turbo visit
+    swaps the body without touching <html>. A different marker on the next page
+    makes Turbo do a full load instead; links within one layout stay Turbo. %>
+<meta name="site-layout" content="<%= name %>" data-turbo-track="reload">
