@@ -1,7 +1,9 @@
 .blizzard-copy.d-flex.align-items-start
   .border.p-2.flex-grow-1.blizzard-text{ style: "white-space: pre-wrap;" }= entry["text"]
   .blizzard-html{ style: "display:none;" }!= Substack::NoteParser.to_html(entry["body_json"])
-  .buttons.ml-1
+  -# The Next repost panel's five buttons share one fixed width; elsewhere
+  -# the lone Copy button sizes to its label.
+  .buttons.ml-1{ style: ("flex: 0 0 150px; width: 150px;" if local_assigns[:regenerate_urls].present?) }
     %button.btn.btn-sm.btn-outline-secondary.mb-1.w-100.copy-blizzard-text{ type: "button" }
       Copy
     - if local_assigns[:regenerate_urls].present?

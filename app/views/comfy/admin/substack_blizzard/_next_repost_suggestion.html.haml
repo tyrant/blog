@@ -6,7 +6,7 @@
   .d-flex.align-items-start
     %p.text-muted.small.mb-0.flex-grow-1
       = kind ? "No #{{ "text" => "text group", "quotation" => "quotation", "unattached" => "unattached note" }.fetch(kind)} is eligible right now." : "Nothing eligible to suggest right now."
-    .buttons.ml-1= render "comfy/admin/substack_blizzard/regenerate_buttons", urls: regenerate_urls
+    .buttons.ml-1{ style: "flex: 0 0 150px; width: 150px;" }= render "comfy/admin/substack_blizzard/regenerate_buttons", urls: regenerate_urls
 - else
   - if next_repost["categorization_id"].present?
     - next_post = Comfy::Cms::Categorization.find_by(id: next_repost["categorization_id"])&.categorized

@@ -519,6 +519,7 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
 
       expect(html.css('.regenerate-suggestion').map { it.text.strip }).to eq ['Regenerate', 'Text group', 'Quotation', 'Unattached']
       expect(html.css('.regenerate-suggestion').map { it['data-url'] }.last).to include 'kind=unattached'
+      expect(html.at_css('.buttons')['style']).to include 'width: 150px'
     end
 
     it 'shows a text group\'s title on one line, and its Note history' do
