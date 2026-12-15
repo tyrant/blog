@@ -24,7 +24,7 @@ RSpec.describe PartCardComponent, type: :component do
   end
 
   context 'with a part waiting to go back into stores' do
-    let(:part) { BookPart.all.fourth }
+    let(:part) { out_of_stores(BookPart.all.fourth) }
 
     it { expect(page).to have_link 'Find out more', href: '/the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-four-the-praetorian-prostitutes' }
     it { expect(page).to have_css '.rd-chip', text: 'Back in stores soon' }

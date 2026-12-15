@@ -31,3 +31,7 @@
 
 en:
   hello: "Hello world"
+  # Lists read "A, B and C", without Rails' Oxford comma, matching the site's copy.
+  support:
+    array:
+      last_word_connector: " and "

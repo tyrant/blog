@@ -80,6 +80,7 @@ class BookPart
         cover: "3-supremacy-thumb.jpg", cover_large: "3-supremacy-web.jpg",
         pitch: "France’s groovy new seismoflirt hierarchy is resculpting civilisation. Be careful what you wish for!"),
     new(number: 4, key: "praetorian", title: "The Praetorian Prostitutes", route: :praetorian_path,
+        shops: { amazon: "https://www.amazon.com/dp/B0HW7D7JNB" },
         cover: "4-praetorian-thumb.jpg", cover_large: "4-praetorian-web.jpg",
         pitch: "Half of France adores this gorgeous foreign volcano. Yasmine must annihilate him before she just can’t."),
     new(number: 5, title: "The finale", coming: "2027",

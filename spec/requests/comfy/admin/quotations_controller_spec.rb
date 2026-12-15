@@ -485,7 +485,7 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
 
       it do
         expect(flash[:success]).to eq 'No Reviews pages have been synced yet, so none were resynced. ' \
-                                      'Skipped never-synced pages 1, 2, and 3 — sync by hand when ready.'
+                                      'Skipped never-synced pages 1, 2 and 3 — sync by hand when ready.'
       end
     end
   end
