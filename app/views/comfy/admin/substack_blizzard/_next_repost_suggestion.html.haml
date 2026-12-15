@@ -1,20 +1,32 @@
+- kind = local_assigns[:kind]
+- regenerate_urls = { "Regenerate" => comfy_admin_substack_blizzard_next_repost_suggestion_path(days: days, page: page, q: q) }
+- Substack::Blizzard::WeightedPicker::KINDS.each do |each_kind|
+  - regenerate_urls[blizzard_repost_kind_label(each_kind)] = comfy_admin_substack_blizzard_next_repost_suggestion_path(days: days, page: page, q: q, kind: each_kind)
 - if next_repost.nil?
-  %p.text-muted.small.mb-0 Nothing eligible to suggest right now.
+  .d-flex.align-items-start
+    %p.text-muted.small.mb-0.flex-grow-1
+      = kind ? "No #{{ "text" => "text group", "quotation" => "quotation", "unattached" => "unattached note" }.fetch(kind)} is eligible right now." : "Nothing eligible to suggest right now."
+    .buttons.ml-1= render "comfy/admin/substack_blizzard/regenerate_buttons", urls: regenerate_urls
 - else
-  %p.text-muted.small.mb-1
-    - if next_repost["categorization_id"].present?
-      - next_post = Comfy::Cms::Categorization.find_by(id: next_repost["categorization_id"])&.categorized
+  - if next_repost["categorization_id"].present?
+    - next_post = Comfy::Cms::Categorization.find_by(id: next_repost["categorization_id"])&.categorized
+    %p.text-muted.small.mb-1{ title: next_post&.title, style: "white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" }
       = "Text group for: #{next_post&.title}"
-    - elsif next_repost["uid"].present?
-      Unattached note
-    - else
-      - quotation = SubstackQuotation.find_by(id: next_repost["quotation_id"])
-      - author = quotation&.substack_user
-      = quotation ? link_to("Quotation", comfy_edit_admin_quotation_path(quotation)) : "Quotation"
-      - if author
-        = "by #{author.name.presence || "@#{author.handle}"}"
-        = render "comfy/admin/substack_users/links", user: author
-        = "(#{author.pronouns})"
+  - else
+    %p.text-muted.small.mb-1
+      - if next_repost["uid"].present?
+        Unattached note
+      - else
+        - quotation = SubstackQuotation.find_by(id: next_repost["quotation_id"])
+        - author = quotation&.substack_user
+        = quotation ? link_to("Quotation", comfy_edit_admin_quotation_path(quotation)) : "Quotation"
+        - if author
+          = "by #{author.name.presence || "@#{author.handle}"}"
+          = render "comfy/admin/substack_users/links", user: author
+          = "(#{author.pronouns})"
   = render "copy_and_record_form", entry: next_repost, categorization_id: next_repost["categorization_id"],
     uid: next_repost["uid"], quotation_id: next_repost["quotation_id"], days: days, page: page, q: q,
-    regenerate_url: comfy_admin_substack_blizzard_next_repost_suggestion_path
+    regenerate_urls: regenerate_urls
+  - if next_repost["uid"].present? || next_repost["quotation_id"].present?
+    = render "note_history", categorization_id: next_repost["categorization_id"], uid: next_repost["uid"],
+      quotation_id: next_repost["quotation_id"]

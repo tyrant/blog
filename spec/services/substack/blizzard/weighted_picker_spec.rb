@@ -193,4 +193,28 @@ RSpec.describe Substack::Blizzard::WeightedPicker do
       it { expect(pick['uid']).to eq 'e0' }
     end
   end
+
+  describe 'a named kind skips the odds roll' do
+    let!(:quotation) do
+      SubstackQuotation.create!(quotation: 'zing', comment_url: 'https://sub/p/z/comment/1',
+                                post_url: 'https://sub/p/z', post_title: 'Z', substack_user: create(:substack_user, name: 'Eva', handle: 'eva'))
+    end
+
+    before do
+      BlizzardScheduleConfig.instance.update!(data: { 'blizzard' => [
+        { 'uid' => 'u0', 'text' => 'unattached', 'body_json' => { 'type' => 'doc' }, 'notes' => [] }
+      ] })
+    end
+
+    it { expect(described_class.execute(kind: 'quotation', random: double(rand: 0.99))['quotation_id']).to eq quotation.id }
+    it { expect(described_class.execute(kind: 'unattached', random: double(rand: 0.99))['uid']).to eq 'u0' }
+    it { expect(described_class.execute(kind: 'text', random: double(rand: 0))['uid']).to eq 'e0' }
+
+    it 'has no fall-through when that pool is empty' do
+      quotation.destroy!
+      expect(described_class.execute(kind: 'quotation', random: double(rand: 0))).to be_nil
+    end
+
+    it { expect { described_class.execute(kind: 'bogus') }.to raise_error(ArgumentError, /Unknown repost kind/) }
+  end
 end

@@ -13,45 +13,65 @@ module Substack
     class WeightedPicker
       include ServiceInterface
 
-      arguments dry_run: false, now: nil, random: nil
+      # The repost types a caller can ask for by name (the admin's per-type
+      # Regenerate buttons), skipping the odds roll.
+      KINDS = %w[text quotation unattached].freeze
+
+      arguments dry_run: false, now: nil, random: nil, kind: nil
 
       def execute
         @now    ||= Time.current
         @random ||= Random.new
+        raise ArgumentError, "Unknown repost kind: #{@kind.inspect}" if @kind && KINDS.exclude?(@kind.to_s)
 
         config = BlizzardScheduleConfig.instance
         config.with_lock do
-          # Share of reposts drawn from the SubstackQuotation pool instead of a text
-          # group (admin-editable, BlizzardScheduleConfig#quotation_odds_pct). Falls
-          # back down through the tiers below when the pool is empty or every
-          # quotation is on cooldown.
-          quotation_odds = config.quotation_odds_pct / 100.0
-          # Share drawn from the unattached-notes pool (BlizzardScheduleConfig#data),
-          # on top of quotation_odds — so [0, quotation_odds) is quotation,
-          # [quotation_odds, quotation_odds + unattached_odds) is unattached, and the
-          # remainder is the per-post text pool. Falls back to text when empty.
-          unattached_odds = config.unattached_odds_pct / 100.0
-          roll = @random.rand
-
-          if roll < quotation_odds && (quotation = random_quotation)
-            config.update!(last_reposted_at: @now) unless @dry_run
-            next hydrate_quotation(quotation)
-          end
-
-          if roll < quotation_odds + unattached_odds && (picked = weighted_sample(UnattachedOdds.execute(now: @now)))
-            config.update!(last_reposted_at: @now) unless @dry_run
-            next hydrate_unattached(picked)
-          end
-
-          picked = weighted_sample(RepostOdds.execute(now: @now))
-          next nil if picked.nil?
-
-          config.update!(last_reposted_at: @now) unless @dry_run
-          hydrate(picked)
+          picked = @kind ? pick_kind(@kind.to_s) : pick_by_odds(config)
+          config.update!(last_reposted_at: @now) if picked && !@dry_run
+          picked
         end
       end
 
       private
+
+      # One of the three pools, chosen by a roll against the admin-editable odds.
+      # [0, quotation_odds) is a SubstackQuotation; [quotation_odds,
+      # quotation_odds + unattached_odds) an unattached note
+      # (BlizzardScheduleConfig#data); the remainder the per-post text pool. An
+      # empty pool (or every quotation on cooldown) falls through to the next.
+      def pick_by_odds(config)
+        quotation_odds  = config.quotation_odds_pct / 100.0
+        unattached_odds = config.unattached_odds_pct / 100.0
+        roll = @random.rand
+
+        (roll < quotation_odds && pick_quotation) ||
+          (roll < quotation_odds + unattached_odds && pick_unattached) ||
+          pick_text
+      end
+
+      # Only the named pool, with no fall-through: nil when it has nothing eligible.
+      def pick_kind(kind)
+        case kind
+        when "quotation"  then pick_quotation
+        when "unattached" then pick_unattached
+        else pick_text
+        end
+      end
+
+      def pick_quotation
+        quotation = random_quotation
+        quotation && hydrate_quotation(quotation)
+      end
+
+      def pick_unattached
+        picked = weighted_sample(UnattachedOdds.execute(now: @now))
+        picked && hydrate_unattached(picked)
+      end
+
+      def pick_text
+        picked = weighted_sample(RepostOdds.execute(now: @now))
+        picked && hydrate(picked)
+      end
 
       # Same cooldown_hours window as RepostOdds/UnattachedOdds, applied per
       # quotation via its own #notes (a quotation repost isn't tracked against a

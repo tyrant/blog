@@ -4,9 +4,8 @@
   .buttons.ml-1
     %button.btn.btn-sm.btn-outline-secondary.mb-1.w-100.copy-blizzard-text{ type: "button" }
       Copy
-    - if regenerate_url.present?
-      %button.btn.btn-sm.btn-outline-secondary.w-100.regenerate-suggestion{ type: "button", data: { url: regenerate_url } }
-        Regenerate
+    - if local_assigns[:regenerate_urls].present?
+      = render "comfy/admin/substack_blizzard/regenerate_buttons", urls: regenerate_urls
 - if categorization_id.present? || uid.present?
   %p.text-muted.small.mb-1 Post this text as a new Note on Substack, then paste its URL — records the repost and re-seeds this group's stored text with the note's rich content:
   = form_with url: comfy_admin_substack_blizzard_record_and_reseed_path, method: :post, class: "form-inline" do

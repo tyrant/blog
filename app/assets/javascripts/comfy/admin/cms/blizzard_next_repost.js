@@ -56,6 +56,10 @@
   }
 
   function onFormSuccess(form, data, status) {
+    if (data.history_html) {
+      const history = document.querySelector('#next-repost-suggestion .blizzard-history');
+      if (history) history.outerHTML = data.history_html;
+    }
     if ('html' in data) {
       const container = document.getElementById('next-repost-suggestion');
       const textEl = container && container.querySelector('.blizzard-text');
@@ -87,7 +91,8 @@
     const container = document.getElementById('next-repost-suggestion');
     if (!container) return;
 
-    button.disabled = true;
+    const buttons = container.querySelectorAll('.regenerate-suggestion');
+    buttons.forEach((each) => { each.disabled = true; });
     fetch(button.dataset.url, { headers: { Accept: 'text/html' } })
       .then((response) => response.text())
       .then((html) => {
@@ -95,6 +100,6 @@
         window.CMS.clipboard(container);
         window.CMS.blizzardNextRepost(container);
       })
-      .finally(() => { button.disabled = false; });
+      .finally(() => { buttons.forEach((each) => { each.disabled = false; }); });
   }
 })();

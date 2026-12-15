@@ -1,0 +1,9 @@
+-# The suggested repost's Note-posting history. Its .blizzard-history class is
+-# what the panel's script swaps when a recorded Note returns a fresh copy.
+- notes = blizzard_repost_notes(categorization_id: categorization_id, uid: uid, quotation_id: quotation_id)
+%p.text-muted.small.mt-2.mb-0.blizzard-history
+  - if notes.any?
+    Posted as a Note #{pluralize(notes.size, "time")}:
+    = blizzard_note_links(notes)
+  - else
+    Not posted as a Note yet.

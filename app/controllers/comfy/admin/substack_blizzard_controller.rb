@@ -29,12 +29,14 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
   end
 
   # A fresh weighted draw, rendered as the same fragment #index uses — what the
-  # "Next repost suggestion" panel's Regenerate button fetches, so it can swap in a
-  # new pick without navigating (which would otherwise re-roll it anyway).
+  # "Next repost suggestion" panel's Regenerate buttons fetch, so it can swap in a
+  # new pick without navigating (which would otherwise re-roll it anyway). A
+  # ?kind= (text, quotation or unattached) draws from that pool alone.
   def next_repost_suggestion
-    next_repost = Substack::Blizzard::WeightedPicker.execute(dry_run: true)
+    kind = params[:kind].presence_in(Substack::Blizzard::WeightedPicker::KINDS)
+    next_repost = Substack::Blizzard::WeightedPicker.execute(dry_run: true, kind: kind)
     render partial: "next_repost_suggestion", locals: {
-      next_repost: next_repost, days: clamp_days(params[:days]), page: params[:page], q: params[:q]
+      next_repost: next_repost, kind: kind, days: clamp_days(params[:days]), page: params[:page], q: params[:q]
     }
   end
 
@@ -188,7 +190,9 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
         flash[ok ? :success : :danger] = ok ? "Recorded that repost." : "A note URL is required."
         redirect_back fallback_location: back_path
       end
-      format.json { render json: { success: ok }, status: (ok ? :ok : :unprocessable_entity) }
+      format.json do
+        render json: { success: ok, history_html: (note_history_html if ok) }.compact, status: (ok ? :ok : :unprocessable_entity)
+      end
     end
   end
 
@@ -229,8 +233,9 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
         redirect_to back_path
       end
       format.json do
-        render json: reseed_error ? { success: true, warning: "Recorded, but could not re-seed: #{reseed_error}" } :
-          { success: true, text: entry["text"], html: Substack::NoteParser.to_html(entry["body_json"]) }
+        render json: (reseed_error ? { success: true, warning: "Recorded, but could not re-seed: #{reseed_error}" } :
+          { success: true, text: entry["text"], html: Substack::NoteParser.to_html(entry["body_json"]) })
+          .merge(history_html: note_history_html)
       end
     end
   rescue => e
@@ -257,6 +262,14 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
     Substack::NoteParser.timestamp(comment) || Time.current.utc.iso8601
   rescue Substack::Client::Error
     Time.current.utc.iso8601
+  end
+
+  # The Next-repost panel's history line for the entry just recorded, so its
+  # script can show the new Note without re-rolling the suggestion.
+  def note_history_html
+    render_to_string(partial: "note_history", formats: [:html], locals: {
+      categorization_id: params[:categorization_id], uid: params[:uid], quotation_id: params[:quotation_id]
+    })
   end
 
   def back_path

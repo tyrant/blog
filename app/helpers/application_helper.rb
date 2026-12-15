@@ -10,4 +10,19 @@ module ApplicationHelper
     end
     safe_join(links, " · ")
   end
+
+  # The Note-posting history of what a Blizzard repost suggestion points at: a
+  # text group's or unattached note's entry notes, or a quotation's own notes.
+  def blizzard_repost_notes(categorization_id: nil, uid: nil, quotation_id: nil)
+    return Array(SubstackQuotation.find_by(id: quotation_id)&.notes) if quotation_id.present?
+    return [] if uid.blank?
+
+    target = categorization_id.present? ? Comfy::Cms::Categorization.find_by(id: categorization_id) : BlizzardScheduleConfig.instance
+    Array(Array(target&.data&.dig("blizzard")).find { it["uid"] == uid }&.dig("notes"))
+  end
+
+  # A Blizzard repost kind (WeightedPicker::KINDS) as a button label.
+  def blizzard_repost_kind_label(kind)
+    { "text" => "Text group", "quotation" => "Quotation", "unattached" => "Unattached" }.fetch(kind.to_s)
+  end
 end

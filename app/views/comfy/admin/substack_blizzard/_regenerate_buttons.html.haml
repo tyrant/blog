@@ -1,0 +1,4 @@
+-# "Regenerate" rolls the usual odds; the others draw only from their own pool.
+- urls.each do |label, url|
+  %button.btn.btn-sm.btn-outline-secondary.mb-1.w-100.regenerate-suggestion{ type: "button", data: { url: url },
+    title: label == "Regenerate" ? "A fresh pick, by the usual odds" : "A fresh #{label.downcase} pick" }= label

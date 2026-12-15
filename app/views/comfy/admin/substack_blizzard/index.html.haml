@@ -133,7 +133,7 @@
     key below, save, then Backfill to turn them into tracked entries — URL, likes and posting history catalogued per entry, same as the per-post pool.
   .json-fields
     = form_with url: comfy_admin_substack_blizzard_notes_json_path, method: :post do
-      %textarea.form-control{ name: "data_json_text", style: "font-family: monospace; min-height: 12rem;", data: { 'cms-cm-mode': 'application/json' } }= @config.data_json_text
+      %textarea.form-control{ name: "data_json_text", style: "font-family: monospace; min-height: 12rem;", data: { 'cms-cm-mode': 'application/json', 'cms-cm-fold-top-keys': 'notes' } }= @config.data_json_text
       = submit_tag "Save unattached notes", class: "btn btn-primary btn-sm mt-2"
 
 - if @stat_series[:labels].any?
@@ -177,5 +177,5 @@
                   ·
                   = blizzard_note_links(notes)
               = render "copy_and_record_form", entry: due.entry, categorization_id: due.categorization.id,
-                uid: due.uid, quotation_id: nil, days: @days, page: params[:page], q: params[:q], regenerate_url: nil
+                uid: due.uid, quotation_id: nil, days: @days, page: params[:page], q: params[:q]
   = comfy_paginate @due

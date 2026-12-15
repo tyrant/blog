@@ -17,6 +17,17 @@
     });
   };
 
+  const foldTopKeys = (cm, keys) => {
+    cm.operation(() => {
+      for (let line = 0; line < cm.lineCount(); line++) {
+        const text = cm.getLine(line);
+        if (keys.some((key) => text.startsWith(`  "${key}":`))) {
+          cm.foldCode(CodeMirror.Pos(line, 0), null, 'fold');
+        }
+      }
+    });
+  };
+
   window.CMS.codemirror = {
     init(root = document) {
       for (const textarea of root.querySelectorAll('textarea[data-cms-cm-mode]')) {
@@ -37,6 +48,10 @@
         const codemirror = CodeMirror.fromTextArea(textarea, options);
         if (mode === 'application/json') {
           autoFold(codemirror, FOLD_BY_DEFAULT);
+          // data-cms-cm-fold-top-keys="a b": also collapse these keys, but only
+          // at the top level of the (pretty-printed, 2-space) JSON, not nested.
+          const topKeys = (textarea.dataset.cmsCmFoldTopKeys || '').split(/\s+/).filter(Boolean);
+          if (topKeys.length) foldTopKeys(codemirror, topKeys);
           // Collapse the top-level array/object (line 0) on load for editors
           // whose whole value is one big structure, e.g. the Substack footer.
           if (textarea.dataset.cmsCmFoldRoot != null) {

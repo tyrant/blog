@@ -35,6 +35,7 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
     it { expect(response.body).to include 'copy-blizzard-text' }
     it { expect(response.body).to include 'search post titles' }
     it { expect(response.body).to include 'href="https://substack.com/profile/4619740-mikey-clarke/note/c-111"' }
+    it { expect(Nokogiri::HTML(response.body).at_css('textarea[name="data_json_text"]')['data-cms-cm-fold-top-keys']).to eq 'notes' }
 
     it 'shows the totals panel' do
       expect(response.body).to include 'Totals'
@@ -389,6 +390,7 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
     it { expect(response).to have_http_status :success }
     it { expect(JSON.parse(response.body)['success']).to be true }
     it { expect(categorization.reload.data['blizzard'][0]['notes'].size).to eq 2 }
+    it { expect(Nokogiri::HTML(response.parsed_body['history_html']).at_css('.blizzard-history').text).to include 'Posted as a Note 2 times:' }
 
     context 'invalid (missing url) returns 422' do
       before do
@@ -478,6 +480,7 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
     it { expect(response.parsed_body['success']).to be true }
     it { expect(response.parsed_body['text']).to start_with 'reseeded' }
     it { expect(response.parsed_body['html']).to include '<p>reseeded</p>' }
+    it { expect(response.parsed_body['history_html']).to include 'Posted as a Note 2 times:' }
 
     context 'a url that is not a Note URL' do
       let(:note_url) { 'https://example.com/not-a-note' }
@@ -507,6 +510,55 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
       expect(response.body).to_not include '<html'
     end
 
+    it 'offers a Regenerate button per repost type' do
+      allow(Substack::Blizzard::WeightedPicker).to receive(:execute).and_return(
+        { 'categorization_id' => categorization.id, 'uid' => 'u0', 'text' => 'regenerated pick', 'body_json' => { 'type' => 'doc' } }
+      )
+      get comfy_admin_substack_blizzard_next_repost_suggestion_path(days: 14), headers: admin_headers
+      html = Nokogiri::HTML(response.body)
+
+      expect(html.css('.regenerate-suggestion').map { it.text.strip }).to eq ['Regenerate', 'Text group', 'Quotation', 'Unattached']
+      expect(html.css('.regenerate-suggestion').map { it['data-url'] }.last).to include 'kind=unattached'
+    end
+
+    it 'shows a text group\'s title on one line, and its Note history' do
+      allow(Substack::Blizzard::WeightedPicker).to receive(:execute).and_return(
+        { 'categorization_id' => categorization.id, 'uid' => 'u0', 'text' => 'regenerated pick', 'body_json' => { 'type' => 'doc' } }
+      )
+      get comfy_admin_substack_blizzard_next_repost_suggestion_path, headers: admin_headers
+      html = Nokogiri::HTML(response.body)
+
+      expect(html.at_css('p[title]')['style']).to include 'text-overflow: ellipsis'
+      expect(html.at_css('.blizzard-history').text).to include 'Posted as a Note 1 time:'
+      expect(html.at_css('.blizzard-history a')['href']).to eq 'https://substack.com/profile/4619740-mikey-clarke/note/c-111'
+    end
+
+    it 'draws only from the asked-for pool' do
+      allow(Substack::Blizzard::WeightedPicker).to receive(:execute).and_return(nil)
+      get comfy_admin_substack_blizzard_next_repost_suggestion_path(kind: 'quotation'), headers: admin_headers
+
+      expect(Substack::Blizzard::WeightedPicker).to have_received(:execute).with(dry_run: true, kind: 'quotation')
+      expect(response.body).to include 'No quotation is eligible right now.'
+      expect(response.body).to include 'regenerate-suggestion'
+    end
+
+    it 'ignores an unknown kind' do
+      allow(Substack::Blizzard::WeightedPicker).to receive(:execute).and_return(nil)
+      get comfy_admin_substack_blizzard_next_repost_suggestion_path(kind: 'bogus'), headers: admin_headers
+
+      expect(Substack::Blizzard::WeightedPicker).to have_received(:execute).with(dry_run: true, kind: nil)
+    end
+
+    it 'says when an unattached note has never been posted' do
+      BlizzardScheduleConfig.instance.update!(data: { 'blizzard' => [{ 'uid' => 'un1', 'text' => 't', 'body_json' => {}, 'notes' => [] }] })
+      allow(Substack::Blizzard::WeightedPicker).to receive(:execute).and_return(
+        { 'categorization_id' => nil, 'uid' => 'un1', 'text' => 'loose pick', 'body_json' => { 'type' => 'doc' } }
+      )
+      get comfy_admin_substack_blizzard_next_repost_suggestion_path, headers: admin_headers
+
+      expect(response.body).to include 'Not posted as a Note yet.'
+    end
+
     it 'shows the nothing-eligible message when there is no pick' do
       allow(Substack::Blizzard::WeightedPicker).to receive(:execute).and_return(nil)
       get comfy_admin_substack_blizzard_next_repost_suggestion_path, headers: admin_headers
@@ -530,6 +582,7 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
       it { expect(response.body).to include '(she/her)' }
       it { expect(response.body).to include %(href="#{edit_comfy_admin_substack_user_path(eva)}">Comfy</a>) }
       it { expect(response.body).to include %(href="https://substack.com/@eva">Substack</a>) }
+      it { expect(response.body).to include 'Not posted as a Note yet.' }
     end
   end
 
