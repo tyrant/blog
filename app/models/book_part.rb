@@ -76,6 +76,7 @@ class BookPart
         cover: "2-superb-thumb.jpg", cover_large: "2-superb-web.jpg",
         pitch: "Two hundred Sex Commandos captured. One Mississippi lunkhead escapes."),
     new(number: 3, key: "supremacy", title: "The Cervical Supremacy", route: :supremacy_path,
+        shops: { amazon: "https://www.amazon.com/dp/B0HV4ZMH88" },
         cover: "3-supremacy-thumb.jpg", cover_large: "3-supremacy-web.jpg",
         pitch: "France’s groovy new seismoflirt hierarchy is resculpting civilisation. Be careful what you wish for!"),
     new(number: 4, key: "praetorian", title: "The Praetorian Prostitutes", route: :praetorian_path,

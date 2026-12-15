@@ -35,12 +35,12 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
   end
 
   describe 'a part waiting to go back into stores' do
-    before { get "#{series}/part-three-the-cervical-supremacy" }
+    before { get "#{series}/part-four-the-praetorian-prostitutes" }
 
-    it { expect(response.body).to include 'The Cervical Supremacy' }
+    it { expect(response.body).to include 'The Praetorian Prostitutes' }
     it { expect(response.body).to include 'Back in stores soon' }
     it { expect(response.body).to include 'Tell me when it’s back' }
-    it { expect(response.body).to include 'whisks your mind' }
+    it { expect(response.body).to include 'Join the French Army' }
     it { expect(response.body).to include 'A total blast to read!' }
     it { expect(response.body).to_not include 'Buy ' }
   end
@@ -61,6 +61,14 @@ RSpec.describe 'Novel pages in the redesign preview', type: :request do
       expect(link['target']).to eq '_blank'
       expect(html.at_css('.rd-buy')).to be_nil
     end
+  end
+
+  describe 'Part 3, back on Amazon' do
+    before { get "#{series}/part-three-the-cervical-supremacy" }
+
+    it { expect(response.body).to include 'whisks your mind' }
+    it { expect(response.body).to include 'href="https://www.amazon.com/dp/B0HV4ZMH88"' }
+    it { expect(response.body).to_not include 'Tell me when it’s back' }
   end
 
   describe 'the free part' do

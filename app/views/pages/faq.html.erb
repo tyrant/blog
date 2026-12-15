@@ -13,8 +13,13 @@
         <dt>Where can I buy the other parts?</dt>
         <% out, waiting = BookPart.all.reject { it.free? || it.coming? }.partition(&:available?) %>
         <dd>
-          <% out.each do |part| %>
-            <%= link_to "Part #{part.number}", public_send(part.route) %> is out now on <%= to_sentence(part.shop_links.map { |shop, url| link_to(shop, url, target: "_blank", rel: "noopener") }) %>.
+          <%# Parts in the same stores share a sentence. Each part has its own page in a store, so then the part numbers link to the parts' pages, which carry the buy buttons. %>
+          <% out.group_by { it.shop_links.map(&:first) }.each do |shops, parts| %>
+            <% if parts.one? %>
+              <%= link_to "Part #{parts.first.number}", public_send(parts.first.route) %> is out now on <%= to_sentence(parts.first.shop_links.map { |shop, url| link_to(shop, url, target: "_blank", rel: "noopener") }) %>.
+            <% else %>
+              Parts <%= to_sentence(parts.map { link_to(it.number, public_send(it.route)) }) %> are out now on <%= shops.to_sentence %>.
+            <% end %>
           <% end %>
           <% if waiting.any? %>
             <%= waiting.one? ? "Part #{waiting.first.number} is" : "Parts #{waiting.map(&:number).to_sentence} are" %> moving to new stores and will be back on Amazon, Apple Books and Google Play soon. <%= link_to "Join the newsletter", newsletter_page_path %> to hear when.

@@ -45,9 +45,20 @@ RSpec.describe 'PagesController', type: :request do
     end
 
     it 'says which parts are in stores, with links, and which are still to come back' do
-      expect(answer.text.squish).to eq 'Part 2 is out now on Amazon Kindle. Parts 3 and 4 are moving to new stores and will be back on ' \
+      expect(answer.text.squish).to eq 'Parts 2 and 3 are out now on Amazon Kindle. Part 4 is moving to new stores and will be back on ' \
                                        'Amazon, Apple Books and Google Play soon. Join the newsletter to hear when.'
-      expect(answer.at_css('a[href="https://www.amazon.com/dp/B0HVFNY8C8"]').text).to eq 'Amazon Kindle'
+      expect(answer.css('a').first(2).map { [it.text, it['href']] }).to eq [
+        ['2', '/the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-two-the-soviet-sluts-superb'],
+        ['3', '/the-sex-commandos-thwart-the-third-vaginal-apocalypse/part-three-the-cervical-supremacy']
+      ]
+    end
+
+    it 'links a part straight to its store when no other part shares its stores' do
+      superb = BookPart.find('superb')
+      allow(BookPart).to receive(:all).and_return(BookPart.all.excluding(BookPart.find('supremacy')))
+      get '/faq'
+      expect(answer.text.squish).to start_with 'Part 2 is out now on Amazon Kindle.'
+      expect(answer.at_css(%(a[href="#{superb.shops[:amazon]}"])).text).to eq 'Amazon Kindle'
     end
   end
 
