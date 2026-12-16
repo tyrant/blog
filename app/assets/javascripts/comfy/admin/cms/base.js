@@ -29,6 +29,7 @@
     CMS.categories();
     CMS.clipboard();
     CMS.blizzardNextRepost();
+    CMS.ajaxList();
     CMS.files.init();
     CMS.fileLinks();
     CMS.fileUpload.init();

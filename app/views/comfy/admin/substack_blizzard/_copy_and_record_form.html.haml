@@ -20,9 +20,9 @@
     = submit_tag "Record & re-seed", class: "btn btn-outline-secondary btn-sm"
 - elsif quotation_id.present?
   %p.text-muted.small.mb-1 Post this text as a new Note on Substack, then record it:
-  = form_with url: comfy_admin_substack_blizzard_add_note_path, method: :post, class: "form-inline" do
+  = form_with url: comfy_admin_substack_blizzard_add_note_path, method: :post, class: "form-inline", data: { quotation_note_form: true } do
     = hidden_field_tag :quotation_id, quotation_id
     = text_field_tag :url, nil, placeholder: "new note URL", class: "form-control form-control-sm mr-1"
-    = submit_tag "Add manually", class: "btn btn-outline-secondary btn-sm"
+    = submit_tag "Add manually", class: "btn btn-outline-secondary btn-sm", data: { disable_with: false }
 - else
   %p.text-muted.small.mb-1 Not tracked — just post it.

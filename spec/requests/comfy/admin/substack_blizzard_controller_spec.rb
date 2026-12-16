@@ -225,6 +225,37 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
     end
   end
 
+  describe 'GET index, filtering in place' do
+    let(:xhr_headers) { admin_headers.merge('X-Requested-With' => 'XMLHttpRequest') }
+
+    it 'filters from a form that swaps the due list in place' do
+      get comfy_admin_substack_blizzard_path(days: 14), headers: admin_headers
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css('form[data-ajax-list="#blizzard-due"] input[name="q"]')).to be_present
+      expect(html.at_css('#blizzard-due').text).to include 'stale group text'
+    end
+
+    it 'answers the form with just the due list, without drawing a suggestion' do
+      expect(Substack::Blizzard::WeightedPicker).to_not receive(:execute)
+      get comfy_admin_substack_blizzard_path(days: 14, q: blog_post.title), headers: xhr_headers
+      expect(response.body).to include 'stale group text'
+      expect(response.body).to_not include '<html'
+      expect(response.body).to_not include 'Repost selection'
+    end
+
+    it 'keeps the filter in the list it returns' do
+      get comfy_admin_substack_blizzard_path(days: 14, q: 'no such title'), headers: xhr_headers
+      expect(response.body).to include 'No text groups have a most-recent note older than 14 days.'
+    end
+
+    it 'carries the filter into each record form' do
+      get comfy_admin_substack_blizzard_path(days: 9, q: blog_post.title), headers: xhr_headers
+      form = Nokogiri::HTML(response.body).at_css('form[action$="record-and-reseed"]')
+      expect(form.at_css('input[name="days"]')['value']).to eq '9'
+      expect(form.at_css('input[name="q"]')['value']).to eq blog_post.title
+    end
+  end
+
   describe 'weighted repost API (local task)' do
     let(:new_url) { 'https://substack.com/profile/4619740-mikey-clarke/note/c-333' }
 

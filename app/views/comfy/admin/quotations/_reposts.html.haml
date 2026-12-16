@@ -1,0 +1,8 @@
+-# A quotation's Note reposts in the list. Recording a Note in place swaps
+-# this .quotation-reposts wrapper for a fresh copy.
+%span.quotation-reposts
+  - if notes.present?
+    %br
+    %span.text-muted.small
+      #{pluralize(notes.size, 'repost')}:
+      = blizzard_note_links(notes)

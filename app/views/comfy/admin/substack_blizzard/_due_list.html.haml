@@ -1,0 +1,26 @@
+-# The text groups due a repost, which the filter form fetches on its own to
+-# swap in place.
+- if due_page.empty?
+  %p.text-muted No text groups have a most-recent note older than #{days} days.
+- else
+  = comfy_paginate due_page
+  - due_page.group_by(&:categorization).each do |categorization, dues|
+    - post = categorization.categorized
+    %section.mb-4
+      %h5
+        = link_to post.title, comfy_blog_post_path(year: post.year, month: post.month, slug: post.slug)
+        = link_to "(admin)", edit_comfy_admin_blog_post_path(site_id: post.site_id, id: post.id), class: "small"
+      %ul.list-unstyled
+        - dues.each do |due|
+          %li.card.mb-2
+            .card-body
+              - notes = Array(due.entry['notes'])
+              %p.text-muted.small
+                Last posted #{due.latest ? l(due.latest, format: :long) : 'never'}
+                · #{notes.size} note(s) in this group
+                - if notes.any?
+                  ·
+                  = blizzard_note_links(notes)
+              = render "copy_and_record_form", entry: due.entry, categorization_id: due.categorization.id,
+                uid: due.uid, quotation_id: nil, days: days, page: params[:page], q: params[:q]
+  = comfy_paginate due_page

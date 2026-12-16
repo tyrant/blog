@@ -493,7 +493,7 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
   describe 'GET index Resync all synced pages button' do
     before { get comfy_admin_quotations_path, headers: admin_headers }
 
-    let(:sync_all_form) { Nokogiri::HTML(response.body).at_css('section table').next_element }
+    let(:sync_all_form) { Nokogiri::HTML(response.body).at_css('section .reviews-pages').next_element }
 
     it { expect(sync_all_form['action']).to eq comfy_sync_all_reviews_admin_quotations_path }
     it { expect(sync_all_form.at_css('button').text).to eq 'Resync all synced pages' }
@@ -519,6 +519,13 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
     def rows
       get comfy_admin_quotations_path, headers: admin_headers
       Nokogiri::HTML(response.body).css('table tr').map { |tr| tr.text.squish }
+    end
+
+    it 'scrolls the rows past 200px, beside the table' do
+      get comfy_admin_quotations_path, headers: admin_headers
+      box = Nokogiri::HTML(response.body).at_css('.reviews-pages')
+      expect(box['style']).to include('max-height: 200px', 'overflow-y: auto', 'width: fit-content')
+      expect(box.css('table tr').size).to eq 2
     end
 
     it 'offers a Sync button per page, and no whole-pool rebuild' do
@@ -712,6 +719,29 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
         expect(response.body).to include 'copy-blizzard-text'
         expect(response.body).to include %(name="quotation_id" id="quotation_id" value="#{quotation.id}")
       end
+
+      it 'records Notes in place from the list' do
+        get comfy_admin_quotations_path, headers: admin_headers
+        form = Nokogiri::HTML(response.body).at_css('#quotation-results form[data-quotation-note-form]')
+        expect(form.at_css('input[name="quotation_id"]')['value']).to eq quotation.id.to_s
+      end
+    end
+
+    describe 'POST add_note.json, from the list' do
+      it 'returns the fresh reposts line' do
+        post comfy_admin_substack_blizzard_add_note_path(format: :json),
+             params: { quotation_id: quotation.id, url: 'https://substack.com/@m/note/c-2' }, headers: admin_headers
+        reposts = Nokogiri::HTML(response.parsed_body['reposts_html']).at_css('.quotation-reposts')
+        expect(reposts.text.squish).to start_with '1 repost:'
+        expect(reposts.at_css('a[href="https://substack.com/@m/note/c-2"]')).to be_present
+      end
+
+      it 'says a URL is needed' do
+        post comfy_admin_substack_blizzard_add_note_path(format: :json),
+             params: { quotation_id: quotation.id, url: '' }, headers: admin_headers
+        expect(response).to have_http_status :unprocessable_content
+        expect(response.parsed_body['error']).to eq 'A note URL is required.'
+      end
     end
 
     # add_note's redirect_back (returning to whichever page the form was on, rather
@@ -771,6 +801,45 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
     it 'returns to the search after a delete' do
       delete comfy_admin_quotation_path(quotes[0], page: 1, q: 'quote'), headers: admin_headers
       expect(response).to redirect_to comfy_admin_quotations_path(page: 1, q: 'quote')
+    end
+
+    context 'in place' do
+      let(:xhr_headers) { admin_headers.merge('X-Requested-With' => 'XMLHttpRequest') }
+
+      it 'answers the form with just the list, without checking Substack for the Reviews pages' do
+        expect(SubstackPendingPublish).to_not receive(:reconcile!)
+        get comfy_admin_quotations_path(q: 'needle'), headers: xhr_headers
+        expect(response.body).to include '1 quotation matching “needle”'
+        expect(response.body).to_not include '<html'
+        expect(response.body).to_not include 'Reviews pages'
+        expect(Nokogiri::HTML(response.body).at_css('section[data-filtered="true"]')).to be_present
+      end
+
+      it 'marks the unfiltered list as reorderable' do
+        get comfy_admin_quotations_path, headers: xhr_headers
+        expect(Nokogiri::HTML(response.body).at_css('section[data-filtered="false"] #quotation-sortable[data-reorder-url]')).to be_present
+      end
+    end
+
+    it 'searches from a form that swaps the list in place' do
+      get comfy_admin_quotations_path, headers: admin_headers
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css('form[data-ajax-list="#quotation-results"] input[name="q"]')).to be_present
+      expect(html.at_css('#quotation-results #quotation-sortable')).to be_present
+    end
+
+    it 'hides Clear until the list is searched or reordered' do
+      get comfy_admin_quotations_path, headers: admin_headers
+      expect(Nokogiri::HTML(response.body).at_css('a[data-ajax-list-clear]')['hidden']).to be_present
+      get comfy_admin_quotations_path(q: 'needle'), headers: admin_headers
+      expect(Nokogiri::HTML(response.body).at_css('a[data-ajax-list-clear]')['hidden']).to be_nil
+    end
+
+    it 'tells the quotation form which list to return to' do
+      get comfy_admin_quotations_path(q: 'quote', sort: 'author', page: 2), headers: admin_headers
+      fields = Nokogiri::HTML(response.body).css('input[data-list-param]').to_h { [it['data-list-param'], it['value']] }
+      expect(fields.values_at('page', 'q', 'sort')).to eq %w[2 quote author]
+      expect(fields['dir']).to be_blank
     end
 
     it 'places the search form between the Reviews pages and the list' do

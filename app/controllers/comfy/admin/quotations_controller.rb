@@ -8,8 +8,12 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
   def index
     @quotation = SubstackQuotation.new
     load_quotations
+    # The search form fetches just the list, to swap it in place.
+    return render(partial: "results") if request.xhr?
     # A delete can empty the last page; land on the new last page instead.
-    redirect_to comfy_admin_quotations_path(page: @quotations.total_pages, **list_params) if @quotations.out_of_range? && @quotations.total_pages.positive?
+    return redirect_to comfy_admin_quotations_path(page: @quotations.total_pages, **list_params) if @quotations.out_of_range? && @quotations.total_pages.positive?
+
+    load_reviews_pages
   end
 
   def edit
@@ -17,6 +21,7 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
     # Linked from elsewhere (e.g. the Blizzard) without a page: open the quotation's own.
     params[:page] ||= list_page_for(@quotation)
     load_quotations
+    load_reviews_pages
     render :index
   rescue ActiveRecord::RecordNotFound
     flash[:danger] = "Quotation not found."
@@ -148,7 +153,6 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
                                  per_page: PER_PAGE)
     # Searched or reordered results show each quotation's place in the full manual order.
     @order_numbers = SubstackQuotation.by_position.pluck(:id).each_with_index.to_h { |id, index| [id, index + 1] } unless @reorderable
-    load_reviews_pages
   end
 
   # The search and order an edit, delete or redirect returns the list to.

@@ -3,15 +3,11 @@
 
   window.CMS.blizzardNextRepost = (root = document) => {
     const container = document.getElementById('next-repost-suggestion');
-    if (!container) return;
+    if (container) container.querySelectorAll('form').forEach((form) => bindForm(form, onFormSuccess));
 
-    container.querySelectorAll('form').forEach((form) => {
-      if (form.dataset.blizzardAjaxBound) return;
-      form.dataset.blizzardAjaxBound = 'true';
-      form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        submitForm(form);
-      });
+    // The Quotations list records each quotation's Notes in place too.
+    root.querySelectorAll('form[data-quotation-note-form]').forEach((form) => {
+      if (!form.closest('#next-repost-suggestion')) bindForm(form, onQuotationNoteSuccess);
     });
 
     root.querySelectorAll('.regenerate-suggestion').forEach((button) => {
@@ -21,14 +17,24 @@
     });
   };
 
-  function submitForm(form) {
+  function bindForm(form, onSuccess) {
+    if (form.dataset.blizzardAjaxBound) return;
+    form.dataset.blizzardAjaxBound = 'true';
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      submitForm(form, onSuccess);
+    });
+  }
+
+  function submitForm(form, onSuccess) {
     const status = statusEl(form);
-    // rails-ujs (loaded and Rails.start()'d for the main site's forms) binds its
-    // own submit listener to every form regardless of this one being intercepted,
-    // and disables the data-disable-with button expecting a real navigation to
-    // reset it. Since we replace that navigation with a fetch, nothing ever would —
-    // so re-enable it ourselves once the request settles, success or failure.
+    // The button is disabled while the request runs and re-enabled once it
+    // settles, success or failure. rails-ujs (loaded for the main site's forms)
+    // also disables a data-disable-with button 13ms after any submit, expecting a
+    // navigation to reset it; the always-async Add manually button opts out of
+    // that, so a reply faster than 13ms can't leave it disabled.
     const button = form.querySelector('[type="submit"]');
+    if (button) button.disabled = true;
     status.textContent = '';
     status.classList.remove('text-danger');
 
@@ -40,7 +46,7 @@
       .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
       .then(({ ok, data }) => {
         if (ok && data.success) {
-          onFormSuccess(form, data, status);
+          onSuccess(form, data, status);
         } else {
           status.textContent = data.error || 'Could not save.';
           status.classList.add('text-danger');
@@ -75,6 +81,15 @@
     }
     form.reset();
     if (!data.warning) setTimeout(() => { status.textContent = ''; }, 2500);
+  }
+
+  // Swaps the quotation's reposts line for the fresh one the server rendered.
+  function onQuotationNoteSuccess(form, data, status) {
+    const reposts = form.closest('[data-id]')?.querySelector('.quotation-reposts');
+    if (reposts && data.reposts_html) reposts.outerHTML = data.reposts_html;
+    status.textContent = 'Recorded!';
+    form.reset();
+    setTimeout(() => { status.textContent = ''; }, 2500);
   }
 
   function statusEl(form) {

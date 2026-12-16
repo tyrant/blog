@@ -21,6 +21,9 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
     @days = clamp_days(params[:days])
     due   = Substack::Blizzard::DueFinder.execute(max_age_days: @days, title_query: params[:q])
     @due  = comfy_paginate(Kaminari.paginate_array(due), per_page: 20)
+    # The filter form fetches just the list, to swap it in place.
+    return render(partial: "due_list", locals: { due_page: @due, days: @days }) if request.xhr?
+
     @config = BlizzardScheduleConfig.instance
     @odds = Substack::Blizzard::RepostOdds.execute.max_by(10, &:weight)
     @next_repost = Substack::Blizzard::WeightedPicker.execute(dry_run: true)
@@ -191,7 +194,9 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
         redirect_back fallback_location: back_path
       end
       format.json do
-        render json: { success: ok, history_html: (note_history_html if ok) }.compact, status: (ok ? :ok : :unprocessable_entity)
+        render json: { success: ok, history_html: (note_history_html if ok), reposts_html: (quotation_reposts_html if ok),
+                       error: ("A note URL is required." unless ok) }.compact,
+               status: (ok ? :ok : :unprocessable_entity)
       end
     end
   end
@@ -270,6 +275,13 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
     render_to_string(partial: "note_history", formats: [:html], locals: {
       categorization_id: params[:categorization_id], uid: params[:uid], quotation_id: params[:quotation_id]
     })
+  end
+
+  # The Quotations list's reposts line for the quotation just recorded, so its
+  # script can show the new Note without reloading the list.
+  def quotation_reposts_html
+    quotation = SubstackQuotation.find_by(id: params[:quotation_id]) or return
+    render_to_string(partial: "comfy/admin/quotations/reposts", formats: [:html], locals: { notes: quotation.notes })
   end
 
   def back_path
