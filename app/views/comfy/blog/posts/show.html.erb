@@ -35,7 +35,7 @@
     <% end %>
 
     <div class="post-body prose prose-lg max-w-none leading-snug">
-      <%= @cms_post.public_content_html.html_safe %>
+      <%= @cms_post.reader_content_html.html_safe %>
     </div>
 
     <% if @cms_post.paywalled? %>

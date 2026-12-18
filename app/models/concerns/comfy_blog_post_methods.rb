@@ -138,6 +138,18 @@ module ComfyBlogPostMethods
       end
     end
 
+    # Makes the resized copies of the pictures in the post's body now, so no
+    # reader waits while an original (up to 10 MB) comes from S3 and is
+    # converted. One bad picture doesn't stop the rest.
+    def process_content_images
+      PostContentImages.blobs(content_cache).each do |blob|
+        blob.analyze unless blob.analyzed?
+        PostContentImages.variant(blob).processed if PostContentImages.resizable?(blob)
+      rescue StandardError => e
+        Rails.logger.warn "[PostContentImages] post #{id}, blob #{blob.id}: #{e.class}: #{e.message}"
+      end
+    end
+
     # We would like the URL of this post's content's first banner/hero/whatever
     # <img> src that isn't of a bloody emoji. Yoink it. Images pasted in as
     # data: URIs don't count: every card showing one would carry the whole

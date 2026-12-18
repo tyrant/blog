@@ -270,6 +270,37 @@ describe ComfyBlogPostMethods do
     end
   end
 
+  describe '#process_content_images' do
+    let!(:post) { create :post, site: site, layout: layout, content_cache: nil }
+    let(:jpeg) { create :active_storage_blob, metadata: { 'analyzed' => true } }
+    let(:gif) { create :active_storage_blob, content_type: 'image/gif', metadata: { 'analyzed' => true } }
+    let(:variant) { instance_double(ActiveStorage::VariantWithRecord, processed: nil) }
+    let(:blobs) { [jpeg, gif] }
+
+    before do
+      post.update_column(:content_cache, blobs.map { "<img src=\"http://localhost:3000/rails/active_storage/blobs/redirect/#{it.signed_id}/x\">" }.join)
+      allow(PostContentImages).to receive(:variant).and_return(variant)
+    end
+
+    context 'with a JPEG and a GIF' do
+      before { post.process_content_images }
+
+      it { expect(PostContentImages).to have_received(:variant).with(jpeg).once }
+      it { expect(variant).to have_received(:processed).once }
+    end
+
+    context 'when a picture fails to convert' do
+      let(:blobs) { [jpeg, create(:active_storage_blob, metadata: { 'analyzed' => true })] }
+
+      before do
+        allow(variant).to receive(:processed).and_raise(StandardError, 'corrupt')
+        post.process_content_images
+      end
+
+      it { expect(variant).to have_received(:processed).twice }
+    end
+  end
+
   describe '#resized_blob_or_orig_or_placeholder_url' do
     let!(:post) { create :post, site: site, layout: layout, content_cache: nil }
 

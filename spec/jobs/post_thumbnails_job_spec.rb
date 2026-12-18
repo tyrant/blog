@@ -7,11 +7,16 @@ RSpec.describe PostThumbnailsJob, type: :job do
   let!(:layout) { create :layout, site: site }
   let!(:post) { create :post, site: site, layout: layout }
 
-  it 'makes the post’s thumbnails' do
-    allow(Comfy::Blog::Post).to receive(:find_by).with(id: post.id).and_return(post)
-    allow(post).to receive(:process_thumbnails)
-    described_class.perform_now(post.id)
-    expect(post).to have_received(:process_thumbnails)
+  context 'with a post' do
+    before do
+      allow(Comfy::Blog::Post).to receive(:find_by).with(id: post.id).and_return(post)
+      allow(post).to receive(:process_thumbnails)
+      allow(post).to receive(:process_content_images)
+      described_class.perform_now(post.id)
+    end
+
+    it { expect(post).to have_received(:process_thumbnails) }
+    it { expect(post).to have_received(:process_content_images) }
   end
 
   it 'does nothing for a deleted post' do

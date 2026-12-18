@@ -126,6 +126,11 @@ class Comfy::Blog::Post < ActiveRecord::Base
     fragment.to_html
   end
 
+  # The public body as readers get it, with resized pictures (see PostContentImages).
+  def reader_content_html
+    PostContentImages.new(public_content_html).to_html
+  end
+
   # A paywall only works on a paid post — Substack's own editor flips a free
   # post to paid when one is inserted — so a Free selection is upgraded.
   def effective_substack_audience
