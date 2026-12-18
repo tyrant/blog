@@ -60,23 +60,23 @@ module Substack
 
       def pick_quotation
         quotation = random_quotation
-        quotation && hydrate_quotation(quotation)
+        quotation && PickLoader.quotation(quotation)
       end
 
       def pick_unattached
         picked = weighted_sample(UnattachedOdds.execute(now: @now))
-        picked && hydrate_unattached(picked)
+        picked && PickLoader.unattached(picked.entry)
       end
 
       def pick_text
         picked = weighted_sample(RepostOdds.execute(now: @now))
-        picked && hydrate(picked)
+        picked && PickLoader.text(picked.categorization, picked.entry)
       end
 
       # Same cooldown_hours window as RepostOdds/UnattachedOdds, applied per
       # quotation via its own #notes (a quotation repost isn't tracked against a
       # BlizzardScheduleConfig entry, so it can't share their eligible/candidate
-      # helpers — see hydrate_quotation below).
+      # helpers — see PickLoader.quotation).
       def random_quotation
         cutoff = @now - BlizzardScheduleConfig.instance.cooldown_hours.to_i.hours
         SubstackQuotation.on_substack.shareable.reject { |quotation| quotation_on_cooldown?(quotation, cutoff) }.sample(random: @random)
@@ -85,21 +85,6 @@ module Substack
       def quotation_on_cooldown?(quotation, cutoff)
         latest = Array(quotation.notes).filter_map { |note| Time.zone.parse(note["timestamp"].to_s) rescue nil }.max
         latest.present? && latest > cutoff
-      end
-
-      # A quotation repost isn't tracked against a Categorization or
-      # BlizzardScheduleConfig entry, so categorization_id/uid stay nil — it's
-      # tracked against the SubstackQuotation's own #notes instead, via quotation_id.
-      def hydrate_quotation(quotation)
-        {
-          "categorization_id" => nil,
-          "uid"               => nil,
-          "quotation_id"      => quotation.id,
-          "text"              => quotation.quotation,
-          "body_json"         => QuotationNote.build(quotation),
-          "post_url"          => quotation.post_url,
-          "template_url"      => nil
-        }
       end
 
       def weighted_sample(candidates)
@@ -112,36 +97,6 @@ module Substack
           return candidate if threshold < 0
         end
         candidates.last
-      end
-
-      # An unattached-note repost IS tracked, but against BlizzardScheduleConfig's
-      # own entries rather than a post's categorization — categorization_id stays
-      # nil (there's no post to look up) while uid carries the entry id, which is
-      # how RepostRecorder/RepostTicker tell it apart from an untracked quotation.
-      # post_url comes from the entry's own captured preview-card attachment (an
-      # unattached note can still reference a post — it's just not ours to track).
-      def hydrate_unattached(candidate)
-        entry = candidate.entry
-        {
-          "categorization_id" => nil,
-          "uid"               => entry["uid"],
-          "text"              => entry["text"],
-          "body_json"         => entry["body_json"],
-          "post_url"          => entry["post_url"],
-          "template_url"      => Array(entry["notes"]).map { |n| n["url"] }.compact.first
-        }
-      end
-
-      def hydrate(candidate)
-        entry = candidate.entry
-        {
-          "categorization_id" => candidate.categorization.id,
-          "uid"               => entry["uid"],
-          "text"              => entry["text"],
-          "body_json"         => entry["body_json"],
-          "post_url"          => candidate.categorization.url,
-          "template_url"      => Array(entry["notes"]).map { |n| n["url"] }.compact.first
-        }
       end
     end
   end

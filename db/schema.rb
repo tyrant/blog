@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_13_000002) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_19_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,23 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_13_000002) do
     t.jsonb "data", default: {}, null: false
     t.integer "quotation_odds_pct", default: 24, null: false
     t.integer "unattached_odds_pct", default: 2, null: false
+  end
+
+  create_table "blizzard_scheduled_notes", force: :cascade do |t|
+    t.string "kind", null: false
+    t.bigint "categorization_id"
+    t.string "uid"
+    t.bigint "quotation_id"
+    t.bigint "substack_id", null: false
+    t.string "url", null: false
+    t.datetime "trigger_at", null: false
+    t.string "status", default: "scheduled", null: false
+    t.text "text"
+    t.datetime "checked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status", "trigger_at"], name: "index_blizzard_scheduled_notes_on_status_and_trigger_at"
+    t.index ["substack_id"], name: "index_blizzard_scheduled_notes_on_substack_id", unique: true
   end
 
   create_table "blizzard_stat_snapshots", force: :cascade do |t|

@@ -66,6 +66,15 @@
       const history = document.querySelector('#next-repost-suggestion .blizzard-history');
       if (history) history.outerHTML = data.history_html;
     }
+    // A scheduled suggestion is done: the form gives way to a confirmation, so
+    // it can't be scheduled twice by accident.
+    if (data.scheduled) {
+      const done = document.createElement('p');
+      done.className = 'small text-success mb-1';
+      done.textContent = `${data.scheduled} Regenerate for the next suggestion.`;
+      form.replaceWith(done);
+      return;
+    }
     if ('html' in data) {
       const container = document.getElementById('next-repost-suggestion');
       const textEl = container && container.querySelector('.blizzard-text');

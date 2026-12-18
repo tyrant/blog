@@ -29,6 +29,7 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
     @next_repost = Substack::Blizzard::WeightedPicker.execute(dry_run: true)
     @blizzard_stats = BlizzardStatSnapshot.current_totals
     @stat_series = stat_series
+    @scheduled_notes = BlizzardScheduledNote.upcoming
   end
 
   # A fresh weighted draw, rendered as the same fragment #index uses — what the
@@ -253,7 +254,72 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
     end
   end
 
+  # The suggestion panel's Schedule form: schedules the suggestion on Substack
+  # for the time picked (Auckland time) and adds it to its history. A quotation
+  # goes out with the body the panel showed (its compliments are random), sent
+  # back as body_json.
+  def schedule_note
+    pick = Substack::Blizzard::PickLoader.find(
+      categorization_id: params[:categorization_id], uid: params[:uid], quotation_id: params[:quotation_id]
+    ) or raise ArgumentError, "That suggestion no longer exists"
+    pick["body_json"] = shown_body_json || pick["body_json"]
+    trigger_at = Time.zone.parse(params[:trigger_at].to_s) or raise ArgumentError, "Pick a date and time"
+
+    scheduled = Substack::Blizzard::NoteScheduler.execute(pick: pick, trigger_at: trigger_at)
+    message = "Scheduled for #{helpers.blizzard_schedule_time(scheduled.trigger_at)}."
+
+    respond_to do |format|
+      format.html do
+        flash[:success] = message
+        redirect_to back_path
+      end
+      format.json { render json: { success: true, scheduled: message, history_html: note_history_html } }
+    end
+  rescue ArgumentError, Substack::Client::Error => e
+    respond_to do |format|
+      format.html do
+        flash[:danger] = "Could not schedule: #{e.message}"
+        redirect_to back_path
+      end
+      format.json { render json: { success: false, error: "Could not schedule: #{e.message}" }, status: :unprocessable_entity }
+    end
+  end
+
+  # Fills every free slot of the next N hours with scheduled Notes, in the
+  # background (its progress shows under Background jobs).
+  def schedule_fill
+    hours = params[:hours].to_i.clamp(1, BlizzardFillScheduleJob::MAX_HOURS)
+    BlizzardFillScheduleJob.perform_later(hours)
+    flash[:success] = "Scheduling Notes for the next #{helpers.pluralize(hours, "hour")} — they’ll appear under Scheduled Notes as they’re made."
+    redirect_to back_path
+  end
+
+  # Cancels a scheduled Note: deletes it on Substack and takes it back out of
+  # its repost's history.
+  def cancel_scheduled
+    note = BlizzardScheduledNote.find_by(id: params[:id])
+    if note
+      Substack::Blizzard::ScheduledNoteCanceller.execute(scheduled_note: note)
+      flash[:success] = "Cancelled the Note scheduled for #{helpers.blizzard_schedule_time(note.trigger_at)}."
+    else
+      flash[:danger] = "That scheduled Note no longer exists."
+    end
+    redirect_to back_path
+  rescue Substack::Client::Error => e
+    flash[:danger] = "Could not cancel: #{e.message}"
+    redirect_to back_path
+  end
+
   private
+
+  # The Note body a form sent back (the one it showed), or nil when absent or
+  # not a Note document.
+  def shown_body_json
+    parsed = JSON.parse(params[:body_json].to_s)
+    parsed if parsed.is_a?(Hash) && parsed["type"] == "doc" && parsed["content"].is_a?(Array)
+  rescue JSON::ParserError
+    nil
+  end
 
   # The Note's actual creation time on Substack — a server-side read, allowed from
   # the prod IP even though writes aren't. Falls back to now when the URL isn't a

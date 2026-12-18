@@ -195,6 +195,30 @@ module Substack
       request(req)
     end
 
+    # Schedules a Note: Substack keeps it as a draft and publishes it at
+    # trigger_at under the same id. Unlike create_note, Cloudflare lets this
+    # through from scripts, the prod server included (tested 2026-12-18). It's
+    # what the composer's Schedule sends. Returns the draft comment.
+    def create_note_draft(body_json, trigger_at:, attachment_ids: [])
+      req = Net::HTTP::Post.new(uri("/api/v1/comment/draft"))
+      req.body = JSON.generate(
+        bodyJson:          body_json,
+        surface:           "profile",
+        replyMinimumRole:  "everyone",
+        trigger_at:        trigger_at.utc.iso8601(3),
+        attachmentIds:     attachment_ids
+      )
+      request(req)
+    end
+
+    # One page of the signed-in user's Note drafts, scheduled ones carrying a
+    # trigger_at: { "drafts", "hasMore", "nextCursor" }.
+    def note_drafts(cursor = nil)
+      path = "/api/v1/feed/drafts?limit=50"
+      path += "&cursor=#{CGI.escape(cursor)}" if cursor
+      request(Net::HTTP::Get.new(uri(path)))
+    end
+
     # Creates a link attachment (the post preview card) to reference via
     # attachment_ids when creating a note. Returns the attachment's id.
     def create_attachment(url)

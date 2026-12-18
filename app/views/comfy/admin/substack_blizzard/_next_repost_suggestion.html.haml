@@ -28,5 +28,19 @@
     uid: next_repost["uid"], quotation_id: next_repost["quotation_id"], days: days, page: page, q: q,
     regenerate_urls: regenerate_urls
   - if next_repost["uid"].present? || next_repost["quotation_id"].present?
+    %p.text-muted.small.mb-1.mt-2 Or schedule it on Substack (Auckland time). It goes into the history straight away:
+    = form_with url: comfy_admin_substack_blizzard_schedule_note_path, method: :post, class: "form-inline" do
+      = hidden_field_tag :categorization_id, next_repost["categorization_id"]
+      = hidden_field_tag :uid, next_repost["uid"]
+      = hidden_field_tag :quotation_id, next_repost["quotation_id"]
+      -# A quotation's compliments are random, so the Note scheduled is the one shown.
+      - if next_repost["quotation_id"].present?
+        = hidden_field_tag :body_json, next_repost["body_json"].to_json
+      = hidden_field_tag :days, days
+      = hidden_field_tag :page, page
+      = hidden_field_tag :q, q
+      = datetime_local_field_tag :trigger_at, blizzard_next_slot_value(BlizzardScheduledNote.kind_of(next_repost)),
+        class: "form-control form-control-sm mr-1", step: 60, required: true
+      = submit_tag "Schedule", class: "btn btn-outline-primary btn-sm", data: { disable_with: false }
     = render "note_history", categorization_id: next_repost["categorization_id"], uid: next_repost["uid"],
       quotation_id: next_repost["quotation_id"]

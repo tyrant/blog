@@ -1,0 +1,36 @@
+-# Notes Blizzard has scheduled on Substack and that haven't gone out yet, and
+-# the form that fills the coming hours with more.
+%section.mb-4#blizzard-scheduled
+  %h5 Scheduled Notes
+  %p.text-muted.small
+    Fills every free slot in the coming hours with a scheduled Note: a text group on the hour, then a quotation at one and two minutes past (Auckland time). Slots already taken on Substack, including Notes scheduled by hand, are skipped. Each Note goes into its history as soon as it's scheduled, so the cooldown keeps it from coming up again. A check after each one's time confirms it went out, or takes it back out of the history if it was deleted on Substack.
+  = form_with url: comfy_admin_substack_blizzard_schedule_fill_path, method: :post, class: "form-inline mb-2" do
+    = hidden_field_tag :days, days
+    %label.mr-2{ for: "hours" } Fill the next
+    = number_field_tag :hours, 6, min: 1, max: BlizzardFillScheduleJob::MAX_HOURS, class: "form-control form-control-sm mr-2", style: "width: 5rem;"
+    %span.mr-2 hours
+    = submit_tag "Schedule Notes", class: "btn btn-primary btn-sm",
+      data: { confirm: "Schedule Notes on Substack for every free slot in that window? This runs in the background." }
+
+  - if scheduled_notes.any?
+    %table.table.table-sm.small.mb-0
+      %thead
+        %tr
+          %th Goes out
+          %th Kind
+          %th Note
+          %th
+      %tbody
+        - scheduled_notes.each do |note|
+          %tr
+            %td.text-nowrap= blizzard_schedule_time(note.trigger_at)
+            %td.text-nowrap= blizzard_repost_kind_label(note.kind)
+            %td{ style: "max-width: 30rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis" }
+              = link_to truncate(note.text.to_s.squish, length: 90), note.url, target: "_blank", rel: "noopener", title: "Its link works once it's out"
+            %td.text-right
+              = button_to "Cancel", comfy_admin_substack_blizzard_scheduled_note_path(note, days: days), method: :delete,
+                class: "btn btn-outline-danger btn-sm py-0",
+                form: { data: { turbo_confirm: "Cancel this scheduled Note? It's deleted on Substack and taken out of the history." } },
+                data: { confirm: "Cancel this scheduled Note? It's deleted on Substack and taken out of the history." }
+  - else
+    %p.text-muted.small.mb-0 Nothing scheduled by Blizzard yet.

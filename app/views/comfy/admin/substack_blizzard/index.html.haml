@@ -66,7 +66,7 @@
 %section.mb-4
   %h5 Repost selection
   %span.text-muted.small
-    Posting a Note is always a manual, hands-on step — Substack blocks automated Note-creation outright, so this just picks what to suggest copying next. #{@config.text_group_odds_pct}% of the time it’s a per-post text group, picked at random weighted by each entry’s summed Note likes plus parent Post likes (heavily-liked entries surface more often). #{@config.quotation_odds_pct}% is a random featured quotation from the
+    Substack blocks posting a Note straight from Blizzard, but not scheduling one: a suggestion can be scheduled below, and Scheduled Notes fills the coming hours by itself. Copying and posting by hand works as before. #{@config.text_group_odds_pct}% of the time it’s a per-post text group, picked at random weighted by each entry’s summed Note likes plus parent Post likes (heavily-liked entries surface more often). #{@config.quotation_odds_pct}% is a random featured quotation from the
     = succeed "," do
       = link_to "Quotations pool", comfy_admin_quotations_path
     rendered as ready-to-copy rich text (bold post-title link → the quote linking its original comment → the author), mirroring the post-footer quotation template — same cooldown as posts below, so the same quotation won't repeat within the window. The remaining #{@config.unattached_odds_pct}% is a weighted pick from the unattached-notes pool below. Every suggestion — text group, quotation, or unattached note — comes with a Copy button carrying full rich formatting, and a form to record the Note URL once you’ve posted it (for text groups and unattached notes, that same submit also re-seeds the stored rich text from the posted Note). The odds table below reflects only the per-post text share. These three shares are editable below.
@@ -124,6 +124,8 @@
   %h6.text-muted.mt-3 Next repost suggestion
   #next-repost-suggestion
     = render "next_repost_suggestion", next_repost: @next_repost, days: @days, page: params[:page], q: params[:q]
+
+= render "scheduled_notes", scheduled_notes: @scheduled_notes, days: @days
 
 %section.mb-4
   %h5 Unattached Notes

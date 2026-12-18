@@ -52,6 +52,30 @@ RSpec.describe Substack::Client do
     end
   end
 
+  describe '#create_note_draft' do
+    let(:body_json) { { 'type' => 'doc', 'content' => [] } }
+    let!(:stub) do
+      stub_request(:post, 'https://substack.com/api/v1/comment/draft')
+        .with(body: { 'bodyJson' => body_json, 'surface' => 'profile', 'replyMinimumRole' => 'everyone',
+                      'trigger_at' => '2027-01-17T23:00:00.000Z', 'attachmentIds' => ['att-1'] })
+        .to_return(status: 200, body: { 'id' => 777, 'status' => 'draft' }.to_json)
+    end
+
+    it 'schedules it in UTC' do
+      client.create_note_draft(body_json, trigger_at: Time.find_zone('Pacific/Auckland').parse('2027-01-18 12:00'), attachment_ids: ['att-1'])
+      expect(stub).to have_been_requested
+    end
+  end
+
+  describe '#note_drafts' do
+    before do
+      stub_request(:get, 'https://substack.com/api/v1/feed/drafts?limit=50&cursor=abc')
+        .to_return(status: 200, body: { 'drafts' => [], 'hasMore' => false }.to_json)
+    end
+
+    it { expect(client.note_drafts('abc')).to eq('drafts' => [], 'hasMore' => false) }
+  end
+
   describe '#create_attachment' do
     before do
       stub_request(:post, 'https://substack.com/api/v1/comment/attachment')

@@ -158,6 +158,9 @@ Rails.application.routes.draw do
       post "admin/substack-blizzard/backfill-post", to: "substack_blizzard#backfill_post", as: :admin_substack_blizzard_backfill_post
       post "admin/substack-blizzard/add-note",    to: "substack_blizzard#add_note",    as: :admin_substack_blizzard_add_note
       post "admin/substack-blizzard/record-and-reseed", to: "substack_blizzard#record_and_reseed", as: :admin_substack_blizzard_record_and_reseed
+      post "admin/substack-blizzard/schedule-note", to: "substack_blizzard#schedule_note", as: :admin_substack_blizzard_schedule_note
+      post "admin/substack-blizzard/schedule-fill", to: "substack_blizzard#schedule_fill", as: :admin_substack_blizzard_schedule_fill
+      delete "admin/substack-blizzard/scheduled/:id", to: "substack_blizzard#cancel_scheduled", as: :admin_substack_blizzard_scheduled_note
       get  "admin/substack-blizzard/next-repost-suggestion", to: "substack_blizzard#next_repost_suggestion", as: :admin_substack_blizzard_next_repost_suggestion
     end
   end

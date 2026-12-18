@@ -833,4 +833,96 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
       it { expect(flash[:danger]).to be_present }
     end
   end
+  describe 'scheduling Notes' do
+    include ActiveSupport::Testing::TimeHelpers
+
+    around { |example| travel_to(Time.zone.parse('2026-12-19 10:30')) { example.run } }
+
+    let(:note_url) { 'https://substack.com/profile/4619740-mikey-clarke/note/c-777' }
+
+    before do
+      SubstackSyncConfig.instance.update!(session_cookie: 'sess')
+      stub_request(:get, %r{https://substack.com/api/v1/feed/drafts}).to_return(status: 200, body: { 'drafts' => [], 'hasMore' => false }.to_json)
+      stub_request(:post, 'https://substack.com/api/v1/comment/attachment').to_return(status: 200, body: { 'id' => 'att-1' }.to_json)
+      stub_request(:post, 'https://substack.com/api/v1/comment/draft').to_return(status: 200, body: { 'id' => 777, 'status' => 'draft' }.to_json)
+    end
+
+    describe 'GET index' do
+      before { get comfy_admin_substack_blizzard_path(days: 14), headers: admin_headers }
+
+      let(:form) { Nokogiri::HTML(response.body).at_css('#next-repost-suggestion form[action$="/schedule-note"]') }
+
+      it('offers to schedule the suggestion') { expect(form).to be_present }
+      it('defaults to the next free text group slot') { expect(form.at_css('input[name="trigger_at"]')['value']).to eq '2026-12-19T11:00' }
+      it { expect(response.body).to include 'Scheduled Notes' }
+      it { expect(response.body).to include 'Nothing scheduled by Blizzard yet.' }
+    end
+
+    describe 'POST schedule_note' do
+      let(:params) { { categorization_id: categorization.id, uid: 'u0', trigger_at: '2026-12-19T11:00', days: 14 } }
+
+      before { post comfy_admin_substack_blizzard_schedule_note_path(format: :json), params: params, headers: admin_headers }
+
+      it { expect(response).to have_http_status :success }
+      it { expect(response.parsed_body['scheduled']).to eq 'Scheduled for Sat 19 Dec, 11:00 am.' }
+      it('shows the new Note in the history') { expect(response.parsed_body['history_html']).to include note_url }
+      it { expect(BlizzardScheduledNote.sole).to have_attributes(kind: 'text', substack_id: 777, trigger_at: Time.zone.parse('2026-12-19 11:00')) }
+
+      it 'schedules it on Substack in UTC' do
+        expect(a_request(:post, 'https://substack.com/api/v1/comment/draft').with(body: hash_including('trigger_at' => '2026-12-18T22:00:00.000Z'))).to have_been_made
+      end
+
+      context 'with a quotation, sent back as shown' do
+        let!(:quotation) { SubstackQuotation.create!(quotation: 'a gem', comment_url: 'https://x/comment/1') }
+        let(:shown) { { 'type' => 'doc', 'content' => [{ 'type' => 'paragraph', 'content' => [{ 'type' => 'text', 'text' => 'as shown' }] }] } }
+        let(:params) { { quotation_id: quotation.id, body_json: shown.to_json, trigger_at: '2026-12-19T11:01' } }
+
+        it 'schedules the body the panel showed' do
+          expect(a_request(:post, 'https://substack.com/api/v1/comment/draft').with(body: hash_including('bodyJson' => shown))).to have_been_made
+        end
+      end
+
+      context 'with a time in the past' do
+        let(:params) { { categorization_id: categorization.id, uid: 'u0', trigger_at: '2026-12-19T09:00' } }
+
+        it { expect(response).to have_http_status :unprocessable_entity }
+        it { expect(response.parsed_body['error']).to include 'at least a minute from now' }
+        it { expect(BlizzardScheduledNote.count).to eq 0 }
+      end
+
+      context 'with a suggestion that no longer exists' do
+        let(:params) { { categorization_id: categorization.id, uid: 'gone', trigger_at: '2026-12-19T11:00' } }
+
+        it { expect(response.parsed_body['error']).to include 'no longer exists' }
+      end
+    end
+
+    describe 'POST schedule_fill' do
+      it 'fills the hours asked for, in the background' do
+        expect { post comfy_admin_substack_blizzard_schedule_fill_path, params: { hours: 8, days: 14 }, headers: admin_headers }
+          .to have_enqueued_job(BlizzardFillScheduleJob).with(8)
+        expect(response).to redirect_to comfy_admin_substack_blizzard_path(days: 14)
+      end
+    end
+
+    describe 'DELETE cancel_scheduled' do
+      let!(:scheduled) do
+        BlizzardScheduledNote.create!(kind: 'text', categorization_id: categorization.id, uid: 'u0', substack_id: 777,
+                                      url: note_url, trigger_at: Time.zone.parse('2026-12-19 11:00'))
+      end
+      let!(:delete_stub) { stub_request(:delete, 'https://substack.com/api/v1/comment/777').to_return(status: 200, body: '') }
+
+      before do
+        categorization.data['blizzard'][0]['notes'] << { 'url' => note_url, 'timestamp' => '2026-12-18T22:00:00Z', 'likes' => 0 }
+        categorization.data_will_change!
+        categorization.save!
+        delete comfy_admin_substack_blizzard_scheduled_note_path(scheduled, days: 14), headers: admin_headers
+      end
+
+      it { expect(delete_stub).to have_been_requested }
+      it { expect(scheduled.reload.status).to eq 'cancelled' }
+      it { expect(categorization.reload.data['blizzard'][0]['notes'].map { it['url'] }).not_to include note_url }
+      it { expect(flash[:success]).to include 'Sat 19 Dec, 11:00 am' }
+    end
+  end
 end
