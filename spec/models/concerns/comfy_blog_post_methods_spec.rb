@@ -347,7 +347,11 @@ describe ComfyBlogPostMethods do
 
       it { expect(variant).to be_present }
       it { expect(variant.blob).to eq blob }
-      it { expect(variant.variation.transformations).to include(resize_to_fill: [100, 100], format: :webp) }
+      it { expect(variant.variation.transformations).to include(resize_to_fill: [100, 100], format: 'webp') }
+
+      it 'is filed under the digest a request for its URL looks up, so the thumbnail made ahead is the one served' do
+        expect(ActiveStorage::Variation.decode(variant.variation.key).digest).to eq variant.variation.digest
+      end
     end
 
     context 'with Rails 6 signed URL (invalid signature in Rails 8)' do

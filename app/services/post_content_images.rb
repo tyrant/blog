@@ -8,8 +8,13 @@
 class PostContentImages
   MAX_WIDTH = 1400
 
+  # "webp" must be a string, not :webp. A variant's URL carries its settings as
+  # JSON, which turns :webp into "webp", and ActiveStorage files each copy under
+  # a digest of the settings. With :webp, the copy made ahead of time and the
+  # one a reader's request asks for get different digests, so the first reader
+  # waits while a second copy is made and the first one is never used.
   def self.variant(blob)
-    blob.variant(resize_to_limit: [MAX_WIDTH, nil], format: :webp, saver: { quality: 80 })
+    blob.variant(resize_to_limit: [MAX_WIDTH, nil], format: "webp", saver: { quality: 80 })
   end
 
   def self.resizable?(blob)

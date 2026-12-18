@@ -124,7 +124,8 @@ module ComfyBlogPostMethods
       
       return nil unless blob
       # WebP whatever the original: a PNG original made ~500 KB thumbnails.
-      blob.variant(resize_to_fill: [x, y], format: :webp, saver: { quality: 80 })
+      # "webp" must be a string: see PostContentImages.variant.
+      blob.variant(resize_to_fill: [x, y], format: "webp", saver: { quality: 80 })
     end
 
     # Makes the post cards' thumbnails now, so the first visitor to see them

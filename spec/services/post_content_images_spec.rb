@@ -14,7 +14,12 @@ RSpec.describe PostContentImages do
     let(:transformations) { described_class.variant(blob).variation.transformations }
 
     it { expect(transformations[:resize_to_limit]).to eq [1400, nil] }
-    it { expect(transformations[:format]).to eq :webp }
+    it { expect(transformations[:format]).to eq 'webp' }
+
+    it 'is filed under the digest a request for its URL looks up, so the copy made ahead is the one served' do
+      variation = described_class.variant(blob).variation
+      expect(ActiveStorage::Variation.decode(variation.key).digest).to eq variation.digest
+    end
   end
 
   describe '.blobs' do
