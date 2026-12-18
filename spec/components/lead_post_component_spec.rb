@@ -20,6 +20,10 @@ RSpec.describe LeadPostComponent, type: :component do
   it { expect(page).to have_no_text 'Image source' }
   it { expect(page).to have_css '.rd-sticker', text: 'NEW!' }
 
+  it 'asks for its picture first, as the largest thing on the home page' do
+    expect(page).to have_css '.rd-lead__pic img[fetchpriority="high"]'
+  end
+
   context 'when the newest post is two months old' do
     let(:published_at) { 2.months.ago }
 
