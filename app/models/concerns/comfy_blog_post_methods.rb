@@ -145,7 +145,9 @@ module ComfyBlogPostMethods
     def process_content_images
       PostContentImages.blobs(content_cache).each do |blob|
         blob.analyze unless blob.analyzed?
-        PostContentImages.variant(blob).processed if PostContentImages.resizable?(blob)
+        next unless PostContentImages.resizable?(blob)
+
+        PostContentImages.widths(blob).each { PostContentImages.variant(blob, it).processed }
       rescue StandardError => e
         Rails.logger.warn "[PostContentImages] post #{id}, blob #{blob.id}: #{e.class}: #{e.message}"
       end

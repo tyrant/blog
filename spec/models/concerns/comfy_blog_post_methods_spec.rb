@@ -285,8 +285,18 @@ describe ComfyBlogPostMethods do
     context 'with a JPEG and a GIF' do
       before { post.process_content_images }
 
-      it { expect(PostContentImages).to have_received(:variant).with(jpeg).once }
+      it { expect(PostContentImages).to have_received(:variant).with(jpeg, 1400).once }
       it { expect(variant).to have_received(:processed).once }
+    end
+
+    context 'with a picture wide enough for phone copies' do
+      let(:jpeg) { create :active_storage_blob, metadata: { 'analyzed' => true, 'width' => 3000, 'height' => 2000 } }
+
+      before { post.process_content_images }
+
+      it 'makes every copy a reader might be served' do
+        [800, 1200, 1400].each { expect(PostContentImages).to have_received(:variant).with(jpeg, it) }
+      end
     end
 
     context 'when a picture fails to convert' do

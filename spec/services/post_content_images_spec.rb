@@ -17,8 +17,34 @@ RSpec.describe PostContentImages do
     it { expect(transformations[:format]).to eq 'webp' }
 
     it 'is filed under the digest a request for its URL looks up, so the copy made ahead is the one served' do
-      variation = described_class.variant(blob).variation
-      expect(ActiveStorage::Variation.decode(variation.key).digest).to eq variation.digest
+      [1400, 1200, 800].each do |width|
+        variation = described_class.variant(blob, width).variation
+        expect(ActiveStorage::Variation.decode(variation.key).digest).to eq variation.digest
+      end
+    end
+
+    it { expect(described_class.variant(blob, 800).variation.transformations[:resize_to_limit]).to eq [800, nil] }
+  end
+
+  describe '.widths' do
+    it { expect(described_class.widths(blob)).to eq [800, 1200, 1400] }
+
+    context 'with a picture 1000 px wide' do
+      let(:metadata) { { 'width' => 1000, 'height' => 500 } }
+
+      it { expect(described_class.widths(blob)).to eq [800, 1400] }
+    end
+
+    context 'with a picture 800 px wide' do
+      let(:metadata) { { 'width' => 800, 'height' => 600 } }
+
+      it { expect(described_class.widths(blob)).to eq [1400] }
+    end
+
+    context 'with a picture whose size is unknown' do
+      let(:metadata) { {} }
+
+      it { expect(described_class.widths(blob)).to eq [1400] }
     end
   end
 
@@ -36,13 +62,30 @@ RSpec.describe PostContentImages do
       it { expect(img['fetchpriority']).to eq 'high' }
       it { expect(img['loading']).to be_nil }
       it { expect(img['decoding']).to eq 'async' }
+      it { expect(img['srcset'].split(', ').map { it.split.last }).to eq %w[800w 1200w 1400w] }
+      it { expect(img['srcset'].split(', ').last.split.first).to eq img['src'] }
+      it { expect(img['sizes']).to eq described_class::SIZES }
     end
 
-    context 'with an uploaded picture narrower than 1400 px' do
+    context 'with an uploaded picture 1000 px wide' do
+      let(:metadata) { { 'width' => 1000, 'height' => 500, 'analyzed' => true } }
+
+      it { expect(img['srcset'].split(', ').map { it.split.last }).to eq %w[800w 1000w] }
+    end
+
+    context 'with an uploaded picture 800 px wide' do
       let(:metadata) { { 'width' => 800, 'height' => 600, 'analyzed' => true } }
 
       it { expect(img['width']).to eq '800' }
       it { expect(img['height']).to eq '600' }
+      it { expect(img['srcset']).to be_nil }
+      it { expect(img['sizes']).to be_nil }
+    end
+
+    context 'with a full-bleed picture' do
+      let(:html) { "<img class=\"img-full\" src=\"#{src}\">" }
+
+      it { expect(img['sizes']).to eq described_class::FULL_BLEED_SIZES }
     end
 
     context 'with a picture whose size is unknown' do
@@ -50,6 +93,7 @@ RSpec.describe PostContentImages do
 
       it { expect(img['src']).to start_with '/rails/active_storage/representations/redirect/' }
       it { expect(img['width']).to be_nil }
+      it { expect(img['srcset']).to be_nil }
     end
 
     context 'with a picture sized by its own style' do
