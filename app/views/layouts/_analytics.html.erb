@@ -1,11 +1,25 @@
 <% if Rails.env.production? %>
   <!-- Global site tag (gtag.js) - Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HXZ5QKDNLC"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){ dataLayer.push(arguments); }
     gtag('js', new Date());
 
     gtag('config', 'G-HXZ5QKDNLC');
+
+    // gtag.js is 167 KB. Fetched only once the page has loaded, so on slow
+    // connections it doesn't share the bandwidth with the page's own pictures.
+    // The calls above wait in dataLayer until it arrives.
+    (function () {
+      function loadGtag() {
+        if (document.querySelector('script[src^="https://www.googletagmanager.com/gtag/js"]')) return;
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-HXZ5QKDNLC';
+        document.head.appendChild(script);
+      }
+      if (document.readyState === 'complete') loadGtag();
+      else window.addEventListener('load', loadGtag, { once: true });
+    })();
   </script>
 <% end %>
