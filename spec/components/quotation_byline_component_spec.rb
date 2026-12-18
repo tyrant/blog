@@ -22,6 +22,19 @@ RSpec.describe QuotationBylineComponent, type: :component do
     end
   end
 
+  context 'with a photo already on Substack’s image CDN at full size' do
+    let(:original) { 'https://substack-post-media.s3.amazonaws.com/public/images/k_1254x1254.png' }
+    let(:user) do
+      SubstackUser.new(name: 'Kathy', handle: 'kathy',
+                       photo_url: "https://substackcdn.com/image/fetch/$s_!x0g7!,f_auto,q_auto:good,fl_progressive:steep/#{CGI.escape(original)}")
+    end
+    let(:quotation) { SubstackQuotation.new(substack_user: user, comment_url: 'https://substack.com/@kathy/note/c-1') }
+
+    it 'asks for a small copy instead' do
+      expect(page).to have_css "img.rd-avatar[src='https://substackcdn.com/image/fetch/w_96,h_96,c_fill,f_auto,q_auto:good/#{CGI.escape(original)}']"
+    end
+  end
+
   context 'with a typed-in author and what it’s about' do
     let(:quotation) do
       SubstackQuotation.new(platform: 'none', author_name: 'Sarah Jane Barnett', author_url: 'https://sarahjanebarnett.net/',

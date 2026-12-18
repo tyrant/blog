@@ -14,6 +14,7 @@ require('esbuild').context({
   absWorkingDir: path.join(process.cwd()),
   plugins: [rails()],
   sourcemap: true,
+  minify: true,
   format: 'iife',
   loader: {
     '.ts': 'ts',

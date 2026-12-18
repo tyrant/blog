@@ -256,6 +256,18 @@ describe ComfyBlogPostMethods do
 
       it { expect(post.first_img_src).to eq 'http://example.com/real.jpg' }
     end
+
+    context 'with an image pasted in as a data: URI before a regular image' do
+      before { post.update_column(:content_cache, '<p><img src="data:image/png;base64,iVBORw0KGgo="><img src="http://example.com/real.jpg"></p>') }
+
+      it { expect(post.first_img_src).to eq 'http://example.com/real.jpg' }
+    end
+
+    context 'with only an image pasted in as a data: URI' do
+      before { post.update_column(:content_cache, '<p><img src="data:image/png;base64,iVBORw0KGgo="></p>') }
+
+      it { expect(post.first_img_src).to be_nil }
+    end
   end
 
   describe '#resized_blob_or_orig_or_placeholder_url' do

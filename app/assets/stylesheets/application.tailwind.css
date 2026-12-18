@@ -38,6 +38,10 @@
     font-display: swap;
     src: url(/fonts/ChuckFive-Regular.otf);
   }
+
+  /* application.js is deferred, so the page shows before Alpine starts. Alpine
+     removes x-cloak when it starts; until then, keep hidden what it would hide. */
+  [x-cloak] { display: none !important; }
 }
 
 

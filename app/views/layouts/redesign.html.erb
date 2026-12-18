@@ -20,7 +20,7 @@
 
     <%= render "layouts/turbo_layout_marker", name: "redesign" %>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
-    <%= javascript_include_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true %>
 
     <%= render "layouts/analytics" %>
   </head>

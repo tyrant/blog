@@ -138,11 +138,13 @@ module ComfyBlogPostMethods
       end
     end
 
-    # We would like the URL of this post's content's first banner/hero/whatever 
-    # <img> src that isn't of a bloody emoji. Yoink it.
+    # We would like the URL of this post's content's first banner/hero/whatever
+    # <img> src that isn't of a bloody emoji. Yoink it. Images pasted in as
+    # data: URIs don't count: every card showing one would carry the whole
+    # image in its HTML (one 846 KB paste made a listing page 874 KB).
     def first_img_src
       non_emojis = Nokogiri::HTML(self.content_cache).css('img').reject do |img|
-        Comfy::Blog::Post.a_bloody_emoji?(img)
+        Comfy::Blog::Post.a_bloody_emoji?(img) || img['src'].to_s.start_with?('data:')
       end
 
       if non_emojis.length == 0

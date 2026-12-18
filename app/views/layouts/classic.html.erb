@@ -16,7 +16,7 @@
     <%= render "layouts/turbo_layout_marker", name: "classic" %>
     <%= stylesheet_link_tag 'application', 'data-turbo-track': 'reload' %>
 
-    <%= javascript_include_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true %>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
