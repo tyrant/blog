@@ -184,24 +184,8 @@
   @apply flex flex-col justify-center h-full;
 }
 
-/* Further custom styling for each book-purchase page's Amazon icons */
-.amazon-mk {
-  @apply flex items-center justify-center 
-         col-span-2 sm:col-span-3 md:col-span-1
-         pl-4 
-         hover:scale-[1.05] duration-150;
-}
-
 .purchase img {
   @apply dark:invert;
-}
-
-.amazon-mk img {
-  @apply max-h-12;
-}
-
-.amazon-mk span {
-  @apply text-base xs:text-xl -ml-2 sm:ml-[-9px] font-['Amazon_Ember'] text-[#0d2636] dark:text-gray-300;
 }
 
 /* Post#show stuff */
