@@ -2,10 +2,12 @@
 
 class Comfy::Blog::Post < ActiveRecord::Base
 
-  # Post card thumbnails as [width, height]: the lead post's and the post rows'.
+  # Post card thumbnails as [width, height]: the lead post's, its smaller copy
+  # (see LeadPostComponent#picture_srcset), and the post rows'.
   LEAD_IMAGE_SIZE = [1100, 620].freeze
+  LEAD_SMALL_IMAGE_SIZE = [800, 451].freeze
   ROW_IMAGE_SIZE = [512, 512].freeze
-  CARD_IMAGE_SIZES = [LEAD_IMAGE_SIZE, ROW_IMAGE_SIZE].freeze
+  CARD_IMAGE_SIZES = [LEAD_IMAGE_SIZE, LEAD_SMALL_IMAGE_SIZE, ROW_IMAGE_SIZE].freeze
 
   self.table_name = "comfy_blog_posts"
 

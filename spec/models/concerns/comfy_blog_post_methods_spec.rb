@@ -398,7 +398,7 @@ describe ComfyBlogPostMethods do
         post.process_thumbnails
       end
 
-      it { expect(variant).to have_received(:processed).twice }
+      it { expect(variant).to have_received(:processed).exactly(3).times }
 
       it 'makes the lead and row sizes' do
         Comfy::Blog::Post::CARD_IMAGE_SIZES.each do |x, y|

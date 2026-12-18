@@ -1,7 +1,9 @@
 <article class="rd-lead">
   <div class="rd-lead__pic<%= " rd-nsfw" if blurred? %>">
     <% width, height = Comfy::Blog::Post::LEAD_IMAGE_SIZE %>
-    <%= image_tag image_url(width, height), alt: "", width: width, height: height, fetchpriority: "high" %>
+    <% srcset = picture_srcset %>
+    <%= image_tag picture_src, alt: "", width: width, height: height, srcset: srcset,
+                  sizes: (LeadPostComponent::SIZES if srcset), fetchpriority: "high" %>
     <% if blurred? %><span class="rd-nsfw__label" aria-hidden="true">NSFW</span><% end %>
     <span class="rd-sticker" aria-hidden="true"><%= sticker %></span>
   </div>
