@@ -48,6 +48,23 @@ RSpec.describe BlizzardFillScheduleJob do
     end
   end
 
+  context 'with an unattached slot' do
+    let(:slots) { [[eleven + 1.hour + 3.minutes, 'unattached']] }
+    let(:unattached_pick) { { 'uid' => 'u0' } }
+
+    it 'schedules a fresh unattached pick into it' do
+      allow(Substack::Blizzard::WeightedPicker).to receive(:execute).with(dry_run: true, kind: 'unattached').and_return(unattached_pick)
+      described_class.perform_now(6)
+      expect(Substack::Blizzard::NoteScheduler).to have_received(:execute).with(hash_including(pick: unattached_pick, trigger_at: eleven + 1.hour + 3.minutes))
+    end
+
+    it 'leaves it empty when no unattached note is eligible' do
+      allow(Substack::Blizzard::WeightedPicker).to receive(:execute).with(dry_run: true, kind: 'unattached').and_return(nil)
+      described_class.perform_now(6)
+      expect(Substack::Blizzard::NoteScheduler).not_to have_received(:execute)
+    end
+  end
+
   context 'when one Note fails' do
     before do
       allow(Substack::Blizzard::NoteScheduler).to receive(:execute).with(hash_including(trigger_at: eleven)).and_raise(Substack::Client::Error, 'nope')

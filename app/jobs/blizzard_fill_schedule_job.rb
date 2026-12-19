@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 # Schedules Blizzard Notes into every free slot of the next few hours (a text
-# group on the hour, quotations one and two minutes past; see SlotFinder),
-# each a fresh weighted pick. Every scheduled Note goes into its repost's
-# history straight away, so the cooldown keeps the next pick from repeating
-# it. When no text group is eligible, an unattached note takes its slot.
+# group on the hour, quotations one and two minutes past, and every third hour
+# an unattached note three minutes past; see SlotFinder), each a fresh
+# weighted pick. Every scheduled Note goes into its repost's history straight
+# away, so the cooldown keeps the next pick from repeating it. When no text
+# group is eligible, an unattached note takes its slot; when no unattached
+# note is eligible, its own slot is left empty.
 class BlizzardFillScheduleJob < ApplicationJob
   include JobProgressReporting
 

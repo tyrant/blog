@@ -19,7 +19,14 @@ RSpec.describe Substack::Blizzard::SlotFinder do
   describe '#next_free' do
     it('puts a text group on the hour') { expect(finder.next_free('text')).to eq Time.zone.parse('2026-12-19 11:00') }
     it('puts a quotation a minute past') { expect(finder.next_free('quotation')).to eq Time.zone.parse('2026-12-19 11:01') }
-    it('puts an unattached note where text groups go') { expect(finder.next_free('unattached')).to eq Time.zone.parse('2026-12-19 11:00') }
+    it('puts an unattached note three minutes past the next third hour') { expect(finder.next_free('unattached')).to eq Time.zone.parse('2026-12-19 12:03') }
+    it('treats an unknown kind as a text group') { expect(finder.next_free(nil)).to eq Time.zone.parse('2026-12-19 11:00') }
+
+    context 'when the next unattached slot is taken' do
+      let(:drafts) { ['2026-12-19 12:03'] }
+
+      it('moves three hours on') { expect(finder.next_free('unattached')).to eq Time.zone.parse('2026-12-19 15:03') }
+    end
 
     context 'when Substack already has Notes at 11:00 and 11:01, one scheduled by hand' do
       let(:drafts) { ['2026-12-19 11:00', '2026-12-19 11:01:30', nil] }
@@ -50,10 +57,19 @@ RSpec.describe Substack::Blizzard::SlotFinder do
   describe '#free_slots' do
     let(:drafts) { ['2026-12-19 12:01'] }
 
-    it 'lists the free slots up to that many hours from now' do
-      expect(finder.free_slots(hours: 2).map { |time, kind| [time.strftime('%H:%M'), kind] }).to eq [
-        %w[11:00 text], %w[11:01 quotation], %w[11:02 quotation], %w[12:00 text], %w[12:02 quotation]
+    def listed(hours)
+      finder.free_slots(hours: hours).map { |time, kind| [time.strftime('%H:%M'), kind] }
+    end
+
+    it 'lists the free slots up to that many hours from now, with an unattached note every third hour' do
+      expect(listed(2)).to eq [
+        %w[11:00 text], %w[11:01 quotation], %w[11:02 quotation], %w[12:00 text], %w[12:02 quotation], %w[12:03 unattached]
       ]
+    end
+
+    it 'puts unattached notes at midnight, 3 am, 6 am … Auckland time' do
+      expect(listed(24).select { |_time, kind| kind == 'unattached' }.map(&:first))
+        .to eq %w[12:03 15:03 18:03 21:03 00:03 03:03 06:03 09:03]
     end
   end
 

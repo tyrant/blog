@@ -3,7 +3,7 @@
 %section.mb-4#blizzard-scheduled
   %h5 Scheduled Notes
   %p.text-muted.small
-    Fills every free slot in the coming hours with a scheduled Note: a text group on the hour, then a quotation at one and two minutes past (Auckland time). Slots already taken on Substack, including Notes scheduled by hand, are skipped. Each Note goes into its history as soon as it's scheduled, so the cooldown keeps it from coming up again. A check after each one's time confirms it went out, or takes it back out of the history if it was deleted on Substack.
+    Fills every free slot in the coming hours with a scheduled Note: a text group on the hour, then a quotation at one and two minutes past, and every third hour (midnight, 3 am, 6 am …) an unattached note at three minutes past (Auckland time). Slots already taken on Substack, including Notes scheduled by hand, are skipped. Each Note goes into its history as soon as it's scheduled, so the cooldown keeps it from coming up again. A check after each one's time confirms it went out, or takes it back out of the history if it was deleted on Substack.
   = form_with url: comfy_admin_substack_blizzard_schedule_fill_path, method: :post, class: "form-inline mb-2" do
     = hidden_field_tag :days, days
     %label.mr-2{ for: "hours" } Fill the next
