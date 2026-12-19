@@ -14,8 +14,13 @@ RSpec.describe Substack::Blizzard::QuotationNote do
     instance_double(SubstackSyncConfig, subtitle_variables: { 'compliment' => ['cracking'], 'quantity' => ['bags'] })
   end
 
+  # Every Reviews page exists unless an example says otherwise.
+  let(:existing_pages) { 99 }
+
   before do
     allow(config).to receive(:review_url) { |number| "https://pub.substack.com/p/reviews#§#{number}" }
+    allow(config).to receive(:reviews_page_size).and_return(2)
+    allow(config).to receive(:reviews_listed_page_count) { |groups| [existing_pages, groups.size].min }
     allow(SubstackSyncConfig).to receive(:instance).and_return(config)
   end
 
@@ -51,7 +56,7 @@ RSpec.describe Substack::Blizzard::QuotationNote do
     it { expect(node['content'][2]).to eq('type' => 'text', 'text' => ' review:', 'marks' => [{ 'type' => 'bold' }]) }
 
     describe 'when no compliment is configured' do
-      before { allow(SubstackSyncConfig).to receive(:instance).and_return(instance_double(SubstackSyncConfig, subtitle_variables: {})) }
+      before { allow(config).to receive(:subtitle_variables).and_return({}) }
       it { expect(node['content'][1]['text']).to eq '' }
     end
 
@@ -87,6 +92,18 @@ RSpec.describe Substack::Blizzard::QuotationNote do
 
     it 'has no place for an unsaved quotation' do
       expect(described_class.reviews_standing(quote)).to eq [nil, 3]
+    end
+
+    context 'when the last page, holding the blurb, hasn’t been synced yet' do
+      let(:existing_pages) { 1 }
+
+      it('has no place for a quotation waiting for that page') { expect(described_class.reviews_standing(blurb)).to eq [nil, 2] }
+      it('counts only the reviews on pages that exist') { expect(described_class.reviews_standing(first)).to eq [1, 2] }
+
+      it 'links the waiting quotation’s 🔗 to its comment, not a page nobody can open' do
+        expect(described_class.source(blurb.tap { it.update!(comment_url: 'https://x/comment/9') })['content'][1].dig('marks', 0, 'attrs', 'href'))
+          .to eq 'https://x/comment/9'
+      end
     end
   end
 
@@ -180,7 +197,7 @@ RSpec.describe Substack::Blizzard::QuotationNote do
     end
 
     describe 'when no quantity is configured' do
-      before { allow(SubstackSyncConfig).to receive(:instance).and_return(instance_double(SubstackSyncConfig, subtitle_variables: {})) }
+      before { allow(config).to receive(:subtitle_variables).and_return({}) }
       it { expect(nodes[0]['text']).to eq ' of thanks to the ' }
     end
 
@@ -305,7 +322,7 @@ RSpec.describe Substack::Blizzard::QuotationNote do
     end
 
     describe 'when none configured' do
-      before { allow(SubstackSyncConfig).to receive(:instance).and_return(instance_double(SubstackSyncConfig, subtitle_variables: {})) }
+      before { allow(config).to receive(:subtitle_variables).and_return({}) }
       it { expect(described_class.random_compliment).to eq [] }
     end
   end
@@ -314,7 +331,7 @@ RSpec.describe Substack::Blizzard::QuotationNote do
     it { expect(described_class.random_quantity).to eq 'bags' }
 
     describe 'when none configured' do
-      before { allow(SubstackSyncConfig).to receive(:instance).and_return(instance_double(SubstackSyncConfig, subtitle_variables: {})) }
+      before { allow(config).to receive(:subtitle_variables).and_return({}) }
       it { expect(described_class.random_quantity).to be_nil }
     end
   end

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # Reconciles the Substack publication's nav bar with the Reviews pages, in
-# SubstackSyncConfig#reviews_page_ids order. Up to SHOW_ALL_MAX pages get an item
+# SubstackSyncConfig#reviews_page_ids order, as many as the page lists show
+# (page_count; by default SubstackSyncConfig#reviews_listed_page_count). Up to SHOW_ALL_MAX pages get an item
 # each; beyond that only the first and last EDGE_COUNT do, with ellipses bridging
 # the gap: "Reviews Page 1", "2", "3...", "...18", "19", "20".
 # Reads the current nav (from the homepage preload) and matches items to pages by
@@ -16,7 +17,7 @@ module Substack
   class NavSyncer
     include ServiceInterface
 
-    arguments client: nil, config: nil
+    arguments client: nil, config: nil, page_count: nil
 
     REVIEWS_TITLE = /\AReviews Page \d+\z/
     EDGE_COUNT    = 3
@@ -25,7 +26,8 @@ module Substack
 
     def execute
       @config ||= SubstackSyncConfig.instance
-      page_ids = @config.reviews_page_ids.map(&:to_i)
+      @page_count ||= @config.reviews_listed_page_count
+      page_ids = @config.reviews_page_ids.first(@page_count).map(&:to_i)
       return [] if page_ids.empty?
 
       @client ||= Substack::Client.new(publication_host: @config.publication_host)

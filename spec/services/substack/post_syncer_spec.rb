@@ -344,6 +344,7 @@ RSpec.describe Substack::PostSyncer do
         allow(client).to receive(:upload_image).and_return('https://cdn/x.jpg')
         SubstackQuotation.create!(quotation: 'q', comment_url: 'https://x/comment/1', post_title: 'P', post_url: 'https://x/p',
                                   substack_user: create(:substack_user, name: 'A', handle: 'a'), previewable: true)
+        SubstackSyncConfig.instance.update!(reviews_draft_id: 555) # Reviews page 1 exists
       end
 
       it 'inserts the widget ahead of the leading image' do

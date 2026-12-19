@@ -190,6 +190,7 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
     # Clear pages you've since Updated in Substack before labelling them.
     SubstackPendingPublish.reconcile!(SubstackPendingPublish.where(draft_id: draft_ids.compact))
     pending    = SubstackPendingPublish.where(draft_id: draft_ids.compact).pluck(:draft_id).to_set
+    listed     = config.reviews_listed_page_count(groups)
 
     @reviews_pages = groups.each_with_index.map do |group, i|
       draft_id = draft_ids[i]
@@ -197,7 +198,7 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
         number:    i + 1,
         size:      group.size,
         draft_url: draft_id && config.draft_editor_url(draft_id),
-        changed:   config.reviews_page_changed?(i + 1, group, groups.size),
+        changed:   config.reviews_page_changed?(i + 1, group, listed),
         pending:   pending.include?(draft_id.to_i)
       }
     end

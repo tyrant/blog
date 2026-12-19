@@ -273,6 +273,19 @@ RSpec.describe SubstackSyncConfig do
     it { expect(config.reviews_page_synced?(2)).to be false }
   end
 
+  describe '#reviews_listed_page_count' do
+    let(:config) { described_class.instance }
+    # Three pages of quotations: 2 + 2 + 1.
+    let(:groups) { [%w[a b], %w[c d], %w[e]] }
+
+    before { config.update!(reviews_draft_id: 1, reviews_extra_draft_ids: [2]) }
+
+    it('counts the pages that exist, not every page the quotations would fill') { expect(config.reviews_listed_page_count(groups)).to eq 2 }
+    it('adds a page about to be synced') { expect(config.reviews_listed_page_count(groups, including: 3)).to eq 3 }
+    it('never counts past the quotations') { expect(config.reviews_listed_page_count(groups.first(1))).to eq 1 }
+    it('ignores an including that is already there') { expect(config.reviews_listed_page_count(groups, including: 1)).to eq 2 }
+  end
+
   describe '#review_url' do
     subject(:config) { described_class.instance.tap { |c| c.update!(publication_host: 'mikeyclarke.substack.com', reviews_page_size: 20) } }
 

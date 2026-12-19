@@ -18,6 +18,31 @@ RSpec.describe Substack::NavSyncer do
     allow(client).to receive(:create_nav_item)
     allow(client).to receive(:delete_nav_item)
     allow(client).to receive(:reorder_nav_items)
+    # Every configured page counts unless an example says otherwise.
+    allow(config).to receive(:reviews_listed_page_count) { config.reviews_page_ids.size }
+  end
+
+  describe 'counting pages' do
+    before do
+      allow(client).to receive(:navigation_bar_items).and_return([
+        item('a', 111, title: 'Reviews Page 1', slug: 'reviews'),
+        item('b', 222, title: '2', slug: 'reviews-page-2'),
+        item('c', 333, title: '3', slug: 'reviews-page-3')
+      ])
+    end
+
+    it 'leaves out pages past the count the page lists show' do
+      described_class.execute(client: client, config: config, page_count: 2)
+      expect(client).to have_received(:delete_nav_item).with('c')
+      expect(client).to_not have_received(:create_nav_item)
+    end
+
+    it 'counts as the config does by default' do
+      allow(config).to receive(:reviews_listed_page_count).and_return(1)
+      sync
+      expect(client).to have_received(:delete_nav_item).with('b')
+      expect(client).to have_received(:delete_nav_item).with('c')
+    end
   end
 
   describe 'creating missing items' do

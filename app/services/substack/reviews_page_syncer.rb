@@ -12,7 +12,8 @@
 # linked — omitted when there's only one page), page 1's manually-authored intro,
 # the review units (native digestPostEmbed card — or a post-title heading fallback
 # — then the block-quoted quote and, beneath it, a "🔗 — <thank-you to the
-# author>" signature worded like the Blizzard notes), the same nav at the bottom, then the post
+# author>" signature worded like the Blizzard notes), the same nav at the bottom, a
+# callout disclaimer offering to take quotes down (DISCLAIMER), then the post
 # footer template's subscribe CTA ("Bullshit Emeritus: SUBSCRIBE" onward, pulled
 # live from SubstackSyncConfig#footer_json — see SUBSCRIBE_CTA_HEADING). Draft
 # writes aren't Cloudflare-blocked from the prod IP, so this runs on the prod
@@ -22,6 +23,12 @@
 # every page's draft is read (for the nav's URLs), and each page written is
 # stamped with its content fingerprint (SubstackSyncConfig#reviews_page_fingerprints)
 # so the admin can flag pages whose quotations have changed since.
+#
+# The page lists and the publication nav bar count only the pages that exist
+# on Substack (SubstackSyncConfig#reviews_listed_page_count), so quotations
+# waiting for a page that hasn't been synced yet, such as a filling last page,
+# don't add a number nobody can open. Syncing a page creates it, and only a
+# page being synced is created.
 module Substack
   class ReviewsPageSyncer
     include ServiceInterface
@@ -33,6 +40,20 @@ module Substack
     # blocks whose text opens with "Bullshit Emeritus".
     SUBSCRIBE_CTA_HEADING = "Bullshit Emeritus"
 
+    # Between the bottom page list and the subscribe pitch on every page: the
+    # callout the author first wrote by hand on page 1.
+    DISCLAIMER = {
+      "type" => "calloutBlock",
+      "content" => [{
+        "type" => "paragraph",
+        "attrs" => { "textAlign" => "left" },
+        "content" => [
+          { "type" => "text", "marks" => [{ "type" => "em" }], "text" => "Disclaimer" },
+          { "type" => "text", "text" => ": if you’ve got quotes here you’d prefer I didn’t list, do message me and I’ll remove them." }
+        ]
+      }]
+    }.freeze
+
     def execute
       @config ||= SubstackSyncConfig.instance
       return if @config.reviews_draft_id.blank?
@@ -40,8 +61,9 @@ module Substack
       @client ||= Substack::Client.new(publication_host: @config.publication_host)
 
       groups     = @config.reviews_page_groups
-      page_count = groups.size
-      return if @page && !@page.between?(1, page_count)
+      return if @page && !@page.between?(1, groups.size)
+
+      page_count = @page ? @config.reviews_listed_page_count(groups, including: @page) : groups.size
 
       page_ids = ensure_page_ids(page_count)
       drafts   = page_ids.map { |id| @client.get_draft(id) }
@@ -77,7 +99,7 @@ module Substack
         SubstackPendingPublish.record!(id, "Reviews page #{i + 1}")
       end
 
-      sync_navigation
+      sync_navigation(page_count)
       page_ids
     end
 
@@ -86,8 +108,8 @@ module Substack
     # Bring the publication nav bar in line with the pages. Best-effort: a nav
     # failure (e.g. Cloudflare from the datacenter IP) must never fail the rebuild,
     # which is the important part.
-    def sync_navigation
-      NavSyncer.execute(client: @client, config: @config)
+    def sync_navigation(page_count)
+      NavSyncer.execute(client: @client, config: @config, page_count: page_count)
     rescue => e
       Rails.logger.warn("[ReviewsPageSyncer] nav sync failed: #{e.message}")
     end
@@ -127,8 +149,7 @@ module Substack
       banner = banner_image(reviews.first)
       nav    = page_count > 1 ? [pagination(index + 1, page_count, urls)] : []
       units  = reviews.each_with_index.flat_map { |quotation, i| review_unit(quotation, number: first_number + i) }
-      content = banner + nav + page_intro + units + nav + subscribe_cta_blocks
-      content = [{ "type" => "paragraph" }] if content.empty?
+      content = banner + nav + page_intro + units + nav + [DISCLAIMER.deep_dup] + subscribe_cta_blocks
 
       {
         "type" => "doc",
@@ -280,7 +301,7 @@ module Substack
     # block(s) above that pair (embed card, heading, old cover thumbnail) fold into
     # the review region so they aren't mistaken for intro on the next sync.
     def intro(draft)
-      content  = Array(parsed_body(draft)["content"]).reject { |block| nav_block?(block) }
+      content  = Array(parsed_body(draft)["content"]).reject { |block| nav_block?(block) || block == DISCLAIMER }
       content  = strip_leading_banner(content)
       content  = strip_trailing_cta(content)
       boundary = review_start(content)

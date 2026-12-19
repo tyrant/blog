@@ -548,6 +548,7 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
 
     context 'after both pages were synced' do
       before do
+        config.update!(reviews_extra_draft_ids: [556]) # syncing page 2 created it
         groups = config.reviews_page_groups
         groups.each_with_index do |group, i|
           config.record_reviews_page_fingerprint!(i + 1, SubstackQuotation.reviews_page_fingerprint(group, groups.size))
@@ -568,9 +569,16 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
         expect(rows.map { |r| r.include?('Changed') }).to eq [true, true]
       end
 
-      it 'labels every page when a new quotation adds a page' do
+      it 'labels only the page new quotations joined while the page they spill onto is unsynced' do
         quote(4)
         quote(5)
+        expect(rows.map { |r| r.include?('Changed') }).to eq [false, true, false]
+      end
+
+      it 'labels every page once syncing the new page has created it, so their page lists gain it' do
+        quote(4)
+        quote(5)
+        config.update!(reviews_extra_draft_ids: [556, 557])
         expect(rows.map { |r| r.include?('Changed') }).to eq [true, true, false]
       end
     end

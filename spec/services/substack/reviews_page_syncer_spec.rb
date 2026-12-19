@@ -353,7 +353,7 @@ RSpec.describe Substack::ReviewsPageSyncer do
     describe 'navigation sync' do
       it 'triggers a nav sync after rebuilding the pages' do
         sync
-        expect(Substack::NavSyncer).to have_received(:execute).with(client: client, config: config)
+        expect(Substack::NavSyncer).to have_received(:execute).with(client: client, config: config, page_count: 1)
       end
 
       it 'still completes the rebuild when the nav sync fails' do
@@ -530,6 +530,57 @@ RSpec.describe Substack::ReviewsPageSyncer do
       end
     end
 
+    context 'syncing page 1 while page 2 has quotations waiting but has never been synced' do
+      subject(:sync) { described_class.execute(client: client, config: config, page: 1) }
+
+      def page_numbers(blocks)
+        nav = blocks.find { |b| b['type'] == 'paragraph' && b.dig('content', 0, 'text') == 'Reviews page: ' }
+        nav && nav['content'].map { |n| n['text'] }.grep(/\A\d+\z/)
+      end
+
+      it 'doesn’t create page 2' do
+        sync
+        expect(client).to_not have_received(:create_draft)
+        expect(config.reload.reviews_extra_draft_ids).to be_blank
+      end
+
+      it 'gives page 1 no page list, as it’s the only page anyone can open' do
+        sync
+        expect(page_numbers(bodies[555])).to be_nil
+      end
+
+      it 'tells the nav bar there is one page' do
+        sync
+        expect(Substack::NavSyncer).to have_received(:execute).with(hash_including(page_count: 1))
+      end
+
+      context 'once page 2 exists' do
+        before { config.update!(reviews_extra_draft_ids: [556]) }
+
+        it 'lists both pages' do
+          sync
+          expect(page_numbers(bodies[555])).to eq %w[1 2]
+        end
+      end
+    end
+
+    context 'syncing page 2 for the first time' do
+      subject(:sync) { described_class.execute(client: client, config: config, page: 2) }
+
+      it 'creates it, and lists it in its own page list' do
+        sync
+        expect(client).to have_received(:create_draft).once
+        nav = bodies[556].find { |b| b['type'] == 'paragraph' && b.dig('content', 0, 'text') == 'Reviews page: ' }
+        expect(nav['content'].map { |n| n['text'] }.grep(/\A\d+\z/)).to eq %w[1 2]
+      end
+
+      it 'stamps it with the new page count, so the admin flags page 1 to gain it' do
+        sync
+        expect(config.reload.reviews_page_fingerprints['2'])
+          .to eq SubstackQuotation.reviews_page_fingerprint(config.reviews_page_groups[1], 2)
+      end
+    end
+
     context 'syncing a page beyond the last' do
       subject(:sync) { described_class.execute(client: client, config: config, page: 3) }
 
@@ -558,9 +609,10 @@ RSpec.describe Substack::ReviewsPageSyncer do
       expect(page1_quotes).to eq ['“one”', '“two”']
     end
 
-    it 'opens and closes each page with a centred pagination nav' do
+    it 'opens and closes each page with a centred pagination nav, then the disclaimer' do
       sync
-      first, last = bodies[555].first, bodies[555].last
+      first, last = bodies[555].first, bodies[555][-2]
+      expect(bodies[555].last).to eq described_class::DISCLAIMER
       expect([first, last].map { |b| b['type'] }).to eq %w[paragraph paragraph]
       expect([first, last].map { |b| b.dig('attrs', 'textAlign') }).to eq %w[center center]
     end
@@ -717,9 +769,18 @@ RSpec.describe Substack::ReviewsPageSyncer do
       allow(client).to receive(:update_draft)
     end
 
-    it 'writes a valid empty document' do
+    it 'writes a document holding just the disclaimer' do
       sync
-      expect(body_doc['content']).to eq([{ 'type' => 'paragraph' }])
+      expect(body_doc['content']).to eq([described_class::DISCLAIMER])
+    end
+
+    it 'doesn’t mistake the last sync’s disclaimer for intro, and repeat it' do
+      allow(client).to receive(:get_draft).and_return(
+        'draft_title' => 'Reviews', 'draft_subtitle' => '', 'is_published' => false,
+        'draft_body' => { 'type' => 'doc', 'content' => [described_class::DISCLAIMER] }.to_json
+      )
+      sync
+      expect(body_doc['content']).to eq([described_class::DISCLAIMER])
     end
   end
 end

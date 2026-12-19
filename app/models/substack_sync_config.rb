@@ -86,7 +86,7 @@ class SubstackSyncConfig < ApplicationRecord
   end
 
   # Append an auto-created Reviews page id (pages 2..X). Called by the syncer when
-  # the review count grows past another multiple of 20.
+  # a page past the last one is first synced.
   def add_reviews_page_id!(id)
     update!(reviews_extra_draft_ids: Array(reviews_extra_draft_ids) + [id])
   end
@@ -96,6 +96,15 @@ class SubstackSyncConfig < ApplicationRecord
   def reviews_page_groups
     groups = SubstackQuotation.on_substack_reviews_pages.includes(:substack_user).to_a.each_slice(reviews_page_size).to_a
     groups.empty? ? [[]] : groups
+  end
+
+  # How many Reviews pages the page lists and the nav bar show: the pages that
+  # exist on Substack (a page is created when it's first synced), plus
+  # `including`, a page about to be synced, but never more than the quotations
+  # fill. Quotations waiting for a page that hasn't been synced, such as a
+  # filling last page, don't add one.
+  def reviews_listed_page_count(groups = reviews_page_groups, including: nil)
+    [[reviews_page_ids.size, including.to_i].max, groups.size].min
   end
 
   # Stamp a Reviews page (1-based) as synced with the given fingerprint. One

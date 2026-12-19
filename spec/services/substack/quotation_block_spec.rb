@@ -61,7 +61,7 @@ RSpec.describe Substack::QuotationBlock do
     let(:unit) { described_class.unit(quote(quotation: 'card quote', post_embed: embed)) }
 
     before do
-      SubstackSyncConfig.instance.update!(publication_host: 'pub.substack.com', reviews_page_size: 20,
+      SubstackSyncConfig.instance.update!(publication_host: 'pub.substack.com', reviews_page_size: 20, reviews_draft_id: 555,
                                           subtitle_variables_json: '{"compliment": ["gnarly", "cracking"], "quantity": ["bags"]}')
     end
 
@@ -286,7 +286,7 @@ RSpec.describe Substack::QuotationBlock do
   describe '.callout' do
     subject(:callout) { described_class.callout(quote) }
 
-    before { SubstackSyncConfig.instance.update!(publication_host: 'pub.substack.com', reviews_page_size: 20) }
+    before { SubstackSyncConfig.instance.update!(publication_host: 'pub.substack.com', reviews_page_size: 20, reviews_draft_id: 555) }
 
     let(:nodes) { callout['content'][0]['content'] }
 

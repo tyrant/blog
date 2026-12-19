@@ -57,10 +57,16 @@ module Substack
       end
 
       # Where the quotation sits on the Reviews pages, which list every quotation
-      # in manual order: [its 1-based place, or nil when it isn't on them
-      # (unsaved), and how many the pages hold].
+      # in manual order: [its 1-based place, or nil when it isn't on them, and
+      # how many the pages hold]. Only pages that exist on Substack count
+      # (SubstackSyncConfig#reviews_listed_page_count), so a quotation waiting
+      # for a page that hasn't been synced yet, or an unsaved one, has no place
+      # and links to its comment instead.
       def reviews_standing(quotation)
+        config = SubstackSyncConfig.instance
         ids = SubstackQuotation.on_substack_reviews_pages.pluck(:id)
+        pages = config.reviews_listed_page_count(ids.each_slice(config.reviews_page_size).to_a)
+        ids = ids.first(pages * config.reviews_page_size)
         index = ids.index(quotation.id) if quotation.id
         [index && index + 1, ids.size]
       end
