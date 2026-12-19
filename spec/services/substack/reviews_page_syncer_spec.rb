@@ -76,12 +76,29 @@ RSpec.describe Substack::ReviewsPageSyncer do
       expect(Substack::QuotationEmbed).to_not have_received(:execute).with(hash_including(post_url: 'https://mikeyclarke.co.nz/x'))
     end
 
-    it 'includes quotations missing a profile handle, as a plain-text author name' do
-      quote(quotation: 'no-author', substack_user: create(:substack_user, name: 'Eva', handle: nil))
-      sync
+    def signature_for(quote_text)
       content = body_doc['content']
-      quote_index = content.index { |b| b['type'] == 'blockquote' && b['content'][0]['content'][0]['text'] == '“no-author”' }
-      expect(content[quote_index + 1]['content']).to include('type' => 'text', 'text' => 'Eva')
+      quote_index = content.index { |b| b['type'] == 'blockquote' && b['content'][0]['content'][0]['text'] == "“#{quote_text}”" }
+      content[quote_index + 1]['content']
+    end
+
+    it 'mentions each author on Substack, rather than leaving @handle text to fix by hand' do
+      sync
+      expect(signature_for(first.quotation)).to include(
+        a_hash_including('type' => 'substack_mentions', 'attrs' => a_hash_including('id' => first.substack_user.user_id, 'name' => 'Eva'))
+      )
+    end
+
+    it 'mentions an author missing a profile handle, by their Substack id' do
+      quote(quotation: 'no-handle', substack_user: create(:substack_user, name: 'Eva', handle: nil, user_id: 4242))
+      sync
+      expect(signature_for('no-handle')).to include(a_hash_including('type' => 'substack_mentions', 'attrs' => a_hash_including('id' => 4242)))
+    end
+
+    it 'includes quotations whose author has neither handle nor Substack id, as a plain-text author name' do
+      quote(quotation: 'no-author', substack_user: create(:substack_user, name: 'Eva', handle: nil, user_id: nil))
+      sync
+      expect(signature_for('no-author')).to include('type' => 'text', 'text' => 'Eva')
     end
 
     it 'falls back to a plain post-title heading when no embed can be built' do

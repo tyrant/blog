@@ -116,8 +116,14 @@ RSpec.describe Substack::QuotationBlock do
       allow(Substack::Blizzard::QuotationNote).to receive(:random_compliment).with(n: 2).and_return(%w[gnarly cracking])
     end
 
-    let(:unit) { described_class.review_unit(quote(post_embed: { 'size' => 'sm' }, substack_user: create(:substack_user, name: 'Eva', handle: 'eva', pronouns: 'she/her')), number: 12) }
+    let(:eva) { create(:substack_user, name: 'Eva', handle: 'eva', pronouns: 'she/her', user_id: 69847396, photo_url: 'https://cdn/eva.png') }
+    let(:unit) { described_class.review_unit(quote(post_embed: { 'size' => 'sm' }, substack_user: eva), number: 12) }
     let(:signature) { unit[3]['content'] }
+
+    # The signature as it reads, a mention showing as @<name>.
+    def read(nodes)
+      nodes.map { |n| n['type'] == 'substack_mentions' ? "@#{n.dig('attrs', 'name')}" : n['text'] }.join
+    end
 
     it { expect(unit.map { |b| b['type'] }).to eq %w[heading digestPostEmbed blockquote paragraph heading] }
     it { expect(unit[0]).to eq described_class.review_number(12) }
@@ -128,16 +134,25 @@ RSpec.describe Substack::QuotationBlock do
       expect(unit[2]['content'][0]['content']).to eq [{ 'type' => 'text', 'text' => '“a blurb”', 'marks' => [{ 'type' => 'em' }] }]
     end
 
-    it 'signs it "🔗 — <Blizzard-style thanks>" in post marks, with the author\'s @handle' do
-      expect(signature.map { |n| n['text'] }.join)
-        .to eq "🔗 — Bags of thanks to the Most Gnarly @eva, she's cracking, do check her out and/or send her some love."
+    it 'signs it "🔗 — <Blizzard-style thanks>" in post marks, mentioning the author' do
+      expect(read(signature))
+        .to eq "🔗 — Bags of thanks to the Most Gnarly @Eva, she's cracking, do check her out and/or send her some love."
       expect(signature[0].dig('marks', 0, 'attrs', 'href')).to eq 'https://pub.substack.com/p/ch-1/comment/42'
       expect(signature.find { |n| n['text'] == 'Most ' }['marks']).to eq [{ 'type' => 'em' }]
       expect(signature.find { |n| n['text'] == 'cracking' }['marks']).to eq [{ 'type' => 'strong' }, { 'type' => 'em' }]
     end
 
-    it 'leaves the @handle unlinked, for a mention to be made by hand' do
-      expect(signature.find { |n| n['text'] == '@eva' }).to eq('type' => 'text', 'text' => '@eva')
+    it 'names the author with a real Substack mention, not @handle text to fix by hand' do
+      expect(signature.find { |n| n['type'] == 'substack_mentions' }).to eq described_class.mention(quote(substack_user: eva)).deep_merge(
+        'attrs' => { 'uuid' => signature.find { |n| n['type'] == 'substack_mentions' }.dig('attrs', 'uuid') }
+      )
+      expect(signature.none? { |n| n['text'].to_s.include?('@') }).to be true
+    end
+
+    it 'falls back to plain @handle text for an author with no Substack user id' do
+      nodes = described_class.review_unit(quote(substack_user: create(:substack_user, name: 'Eva', handle: 'eva', user_id: nil)), number: 1)[3]['content']
+      expect(nodes).to include('type' => 'text', 'text' => '@eva')
+      expect(nodes.none? { |n| n['type'] == 'substack_mentions' }).to be true
     end
 
     it 'follows the number with the post-title heading when there is no embed snapshot' do
@@ -169,6 +184,36 @@ RSpec.describe Substack::QuotationBlock do
           .to eq %w[heading blockquote paragraph heading]
       end
     end
+  end
+
+  describe '.mention' do
+    let(:user) { create(:substack_user, name: 'Pep WritesShortShorts', handle: 'pep', user_id: 497368054, photo_url: 'https://cdn/pep.jpeg') }
+
+    it 'is the node Substack\'s post editor makes from its @ menu, named as Substack shows them' do
+      expect(described_class.mention(quote(substack_user: user))).to match(
+        'type' => 'substack_mentions',
+        'attrs' => { 'name' => 'Pep WritesShortShorts', 'id' => 497368054, 'type' => 'user', 'url' => nil,
+                     'photo_url' => 'https://cdn/pep.jpeg', 'uuid' => a_string_matching(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/) }
+      )
+    end
+
+    it 'gives each mention its own uuid' do
+      expect(described_class.mention(quote(substack_user: user)).dig('attrs', 'uuid'))
+        .not_to eq described_class.mention(quote(substack_user: user)).dig('attrs', 'uuid')
+    end
+
+    it 'leaves the photo out when the lookup found none' do
+      user.update!(photo_url: '')
+      expect(described_class.mention(quote(substack_user: user)).dig('attrs', 'photo_url')).to be_nil
+    end
+
+    it 'falls back to the handle without a display name' do
+      user.update!(name: nil)
+      expect(described_class.mention(quote(substack_user: user)).dig('attrs', 'name')).to eq 'pep'
+    end
+
+    it { expect(described_class.mention(quote(substack_user: create(:substack_user, handle: 'nid', user_id: nil)))).to be_nil }
+    it { expect(described_class.mention(quote(substack_user: nil))).to be_nil }
   end
 
   describe '.review_author' do

@@ -71,8 +71,9 @@ module Substack
         @config.record_reviews_page_fingerprint!(i + 1, SubstackQuotation.reviews_page_fingerprint(group, page_count))
 
         # Never publish automatically: every page written waits in its draft,
-        # flagged "Needs publishing", for hand edits (@handle → mention) and a
-        # manual Update/Publish in Substack's editor.
+        # flagged "Needs publishing", for a look-over and a manual
+        # Update/Publish in Substack's editor. Authors are already mentions
+        # (QuotationBlock.mention), bar any without a Substack user id.
         SubstackPendingPublish.record!(id, "Reviews page #{i + 1}")
       end
 

@@ -34,10 +34,11 @@ module Substack
     # (or post-title heading fallback), a blockquote holding only the quote, the
     # signature as its own paragraph beneath it, then an empty h6 spacer. Unlike
     # #unit (the post footer's shape, which rotation/capture detect), the
-    # attribution sits outside the blockquote.
+    # attribution sits outside the blockquote, and names the author with a real
+    # Substack mention where it can.
     def review_unit(quotation, number:)
       [review_number(number), card(quotation) || heading(quotation), quote_only_blockquote(quotation),
-       review_signature(quotation), review_spacer].compact
+       review_signature(quotation, author_node: mention(quotation) || review_author(quotation)), review_spacer].compact
     end
 
     # "#12": the review's 1-based place across all the Reviews pages (the same
@@ -71,21 +72,47 @@ module Substack
     # check her out…": the 🔗 links href (on the Reviews pages, the original
     # comment; in post footers, the review on its Reviews page); the rest is
     # the Blizzard notes' attribution wording, in post marks, naming the
-    # author by plain @handle.
-    def review_signature(quotation, href: quotation.comment_url)
+    # author by author_node (plain @handle unless the caller passes a mention).
+    def review_signature(quotation, href: quotation.comment_url, author_node: review_author(quotation))
       nodes = []
       nodes << text("🔗", href: href) if href.present?
       nodes << text(" — ")
-      nodes.concat(Blizzard::QuotationNote.attribution_nodes(quotation, bold: "strong", italic: "em", author_node: review_author(quotation)))
+      nodes.concat(Blizzard::QuotationNote.attribution_nodes(quotation, bold: "strong", italic: "em", author_node: author_node))
 
       { "type" => "paragraph", "attrs" => { "textAlign" => "left" }, "content" => nodes }
     end
 
-    # Reviews pages and post footers name each author as plain "@handle" text, unlinked: before
-    # publishing, the author clicks each one in the Substack editor to turn it into
-    # a mention, which also notifies that user. An author without a handle (not on
-    # Substack, say) is named as the site names them, linked to their page if
-    # there is one, or else thanked as "the Most … reader".
+    # The author as a Substack mention, the node Substack's post editor makes
+    # when you pick someone from its @ menu (posts call it "substack_mentions";
+    # Notes use a different "substack_mention", see Blizzard::QuotationNote.author).
+    # It shows their name linked to their profile, and Substack notifies them
+    # when the post is published. nil when there's no Substack user id to
+    # mention, so the caller falls back to review_author.
+    def mention(quotation)
+      user = quotation.substack_user
+      name = user&.name.presence || user&.handle.presence
+      return nil if user&.user_id.blank? || name.nil?
+
+      {
+        "type" => "substack_mentions",
+        "attrs" => {
+          "name" => name,
+          "id" => user.user_id,
+          "type" => "user",
+          "url" => nil,
+          "photo_url" => user.photo_url.presence,
+          "uuid" => SecureRandom.uuid
+        }
+      }
+    end
+
+    # Post footers and the top-of-post callout name each author as plain
+    # "@handle" text, unlinked: before publishing, the author clicks each one
+    # in the Substack editor to turn it into a mention, which also notifies
+    # that user. (Reviews pages use #mention instead, and fall back to this
+    # only for an author with no Substack user id.) An author without a handle
+    # (not on Substack, say) is named as the site names them, linked to their
+    # page if there is one, or else thanked as "the Most … reader".
     def review_author(quotation)
       handle = quotation.substack_user&.handle
       return text("@#{handle}") if handle.present?
