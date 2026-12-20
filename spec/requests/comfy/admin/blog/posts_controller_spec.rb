@@ -318,6 +318,75 @@ RSpec.describe 'Comfy::Admin::Blog::PostsController', type: :request do
     end
   end
 
+  describe 'PATCH /admin/sites/:site_id/blog-posts/:id from a form opened before another edit' do
+    let(:path) { comfy_admin_blog_post_path(site_id: site.id, id: blog_post.id) }
+    let(:page) { Nokogiri::HTML(response.body) }
+    let(:stale_params) do
+      { edit_version: opened_version, post: { title: 'Older tab', fragments_attributes: { '0' => { identifier: 'content', content: 'older words' } } } }
+    end
+    let!(:opened_version) { blog_post.edit_version }
+
+    before { blog_post.update!(title: 'Newer edit') }
+
+    context 'by autosave' do
+      before { patch "#{path}.json", params: stale_params, headers: admin_headers.merge('Accept' => 'application/json') }
+
+      it { expect(response).to have_http_status :conflict }
+      it { expect(response.parsed_body['conflict']).to be true }
+      it { expect(blog_post.reload.title).to eq 'Newer edit' }
+    end
+
+    context 'by the Update button' do
+      before { patch path, params: stale_params, headers: admin_headers }
+
+      it { expect(response).to have_http_status :conflict }
+      it { expect(blog_post.reload.title).to eq 'Newer edit' }
+      it { expect(page.text).to include 'changed somewhere else' }
+      it { expect(page.at_css('textarea[name="post[title]"]').text.strip).to eq 'Older tab' }
+      it { expect(page.at_css('input[name="edit_version"]')['value']).to eq blog_post.reload.edit_version }
+      it { expect(page.at_css('input[name="edit_version"]')['data-autosave']).to eq 'off' }
+
+      it 'replaces the newer edit when sent again' do
+        patch path, params: stale_params.merge(edit_version: page.at_css('input[name="edit_version"]')['value']), headers: admin_headers
+        expect(blog_post.reload.title).to eq 'Older tab'
+      end
+    end
+
+    context 'by the Update button, with a file and categories' do
+      let!(:category) { create :category, site: site, label: 'Medium' }
+      let(:stale_params) do
+        { edit_version: opened_version,
+          post: { title: 'Older tab', category_ids: ['', category.id.to_s],
+                  fragments_attributes: { '0' => { identifier: 'picture', tag: 'file', files: fixture_file_upload('test_image.jpg', 'image/jpeg') } } } }
+      end
+
+      before do
+        blog_post.fragments.create!(identifier: 'picture', tag: 'file')
+        patch path, params: stale_params, headers: admin_headers
+      end
+
+      it { expect(response).to have_http_status :conflict }
+      it { expect(blog_post.reload.categories).to be_empty }
+      it { expect(blog_post.fragments.find_by(identifier: 'picture').attachments).to be_empty }
+    end
+  end
+
+  describe 'PATCH /admin/sites/:site_id/blog-posts/:id.json twice from one form' do
+    let(:json_headers) { admin_headers.merge('Accept' => 'application/json') }
+
+    def autosave(title, version)
+      patch "#{comfy_admin_blog_post_path(site_id: site.id, id: blog_post.id)}.json",
+            params: { edit_version: version, post: { title: title } }, headers: json_headers
+    end
+
+    before do
+      autosave('First', blog_post.reload.edit_version)
+      autosave('Second', response.parsed_body['edit_version'])
+    end
+
+    it { expect(blog_post.reload.title).to eq 'Second' }
+  end
+
   describe 'DELETE /admin/sites/:site_id/blog-posts/:id' do
     it {
       expect { delete comfy_admin_blog_post_path(site_id: site.id, id: blog_post.id), headers: admin_headers }

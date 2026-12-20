@@ -22,6 +22,9 @@ class Comfy::Blog::Post < ActiveRecord::Base
     "founding"  => "Founding members"
   }.freeze
 
+  # What the edit form holds of the post itself (see #edit_version).
+  EDITED_ATTRIBUTES = %w[title slug layout_id scratchpad substack_audience published_at is_published].freeze
+
   include Comfy::Cms::WithFragments
   include Comfy::Cms::WithCategories
 
@@ -78,6 +81,13 @@ class Comfy::Blog::Post < ActiveRecord::Base
     prefix = work? ? WORK_PATH : ComfyBlog.config.public_blog_path
     post_path = ["/", prefix, year, month, slug].join("/").squeeze("/")
     [site.url(relative: relative), post_path].join
+  end
+
+  # Changes when someone edits the post, but not when a background job updates it
+  # (its likes, say), so that a form opened before an edit can be told apart.
+  def edit_version
+    texts = fragments.sort_by(&:identifier).map { |fragment| [fragment.identifier, fragment.content] }
+    Digest::SHA256.hexdigest([attributes.slice(*EDITED_ATTRIBUTES), texts].to_json)
   end
 
   # Canonical link for a platform, e.g. socials_url_for(platform: 'medium').

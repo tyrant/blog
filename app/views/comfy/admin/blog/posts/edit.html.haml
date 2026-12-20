@@ -39,4 +39,5 @@
   %h2= t('.title')
 
 = comfy_form_with model: @post, scope: :post, url: {action: :update}, html: {multipart: true} do |form|
+  = hidden_field_tag :edit_version, @edit_version, data: { autosave: @autosave }
   = render form

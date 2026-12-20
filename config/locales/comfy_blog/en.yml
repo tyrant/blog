@@ -20,6 +20,7 @@ en:
           create_failure: Failed to create Blog Post
           updated: Blog Post updated
           update_failure: Failed to update Blog Post
+          changed_elsewhere: "Not saved: this post was changed somewhere else after you opened this page. Your version is below. Save again to replace the newer one, or open the post in a new tab to see it first. Any new images, categories and tags you picked here need picking again."
           deleted: Blog Post removed
           not_found: Blog Post not found
           index:

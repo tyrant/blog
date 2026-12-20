@@ -4,6 +4,7 @@ class Comfy::Admin::Blog::PostsController < Comfy::Admin::Cms::BaseController
 
   before_action :build_post, only: %i[new create]
   before_action :load_post,  only: %i[edit update destroy sync_to_substack sync_to_bluesky]
+  before_action :load_edit_version, only: %i[edit update]
   before_action :authorize
 
   def index
@@ -39,6 +40,8 @@ class Comfy::Admin::Blog::PostsController < Comfy::Admin::Cms::BaseController
   end
 
   def update
+    return refuse_stale_save if params[:edit_version].present? && params[:edit_version] != @edit_version
+
     @post.update!(post_params)
     sync_tags! if request.format.html?
 
@@ -47,7 +50,7 @@ class Comfy::Admin::Blog::PostsController < Comfy::Admin::Cms::BaseController
         flash[:success] = t(".updated")
         redirect_to action: :edit, id: @post
       end
-      format.json { render json: { success: true, updated_at: @post.updated_at } }
+      format.json { render json: { success: true, updated_at: @post.updated_at, edit_version: @post.reload.edit_version } }
     end
 
   rescue ActiveRecord::RecordInvalid => e
@@ -98,6 +101,33 @@ protected
   rescue ActiveRecord::RecordNotFound
     flash[:danger] = t(".not_found")
     redirect_to action: :index
+  end
+
+  def load_edit_version
+    @edit_version = @post.edit_version
+  end
+
+  # The post was edited after this form was opened, so saving would undo that.
+  # The form comes back with what was typed and the newer version's number:
+  # saving it again replaces the newer version on purpose. Until then, autosave
+  # stays off, or it would do that by itself.
+  def refuse_stale_save
+    respond_to do |format|
+      format.html do
+        flash.now[:danger] = t(".changed_elsewhere")
+        @post.assign_attributes(typed_params)
+        @autosave = "off"
+        render action: :edit, status: :conflict
+      end
+      format.json { render json: { success: false, conflict: true }, status: :conflict }
+    end
+  end
+
+  # Without the categories and files, which are written as soon as they're assigned.
+  def typed_params
+    post_params.except(:category_ids, :categorizations_data).tap do |typed|
+      typed[:fragments_attributes]&.each_value { |fragment| fragment.extract!(:files, :file_ids_destroy) }
+    end
   end
 
   def build_post

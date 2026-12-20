@@ -140,6 +140,29 @@ RSpec.describe Comfy::Blog::Post, type: :model do
     end
   end
 
+  describe '#edit_version' do
+    let(:blog_post) { create :post }
+    let!(:version) { blog_post.edit_version }
+    let(:version_now) { Comfy::Blog::Post.find(blog_post.id).edit_version }
+
+    it { expect(version_now).to eq version }
+
+    it 'changes with the title' do
+      blog_post.update!(title: 'Another title')
+      expect(version_now).to_not eq version
+    end
+
+    it 'changes with the text' do
+      blog_post.update!(fragments_attributes: [{ identifier: 'content', tag: 'wysiwyg', content: '<p>New words</p>' }])
+      expect(version_now).to_not eq version
+    end
+
+    it 'stays the same when a background job records likes' do
+      blog_post.update!(substack_likes: 5)
+      expect(version_now).to eq version
+    end
+  end
+
   describe '#url' do
     it { expect(post.url).to include "//#{site.hostname}" }
     it { expect(post.url).to include "/blog/#{post.year}/#{post.month}/#{post.slug}" }
