@@ -36,10 +36,12 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
     flash[:success] = "Saved quotation#{(name = quotation.author_display_name) ? " by #{name}" : ""}."
     # New quotations append to the end — show the page it landed on.
     params[:page] = list_page_for(quotation)
+  rescue Substack::Client::Busy => e
+    back_to_form(quotation, e.message)
   rescue => e
     flash[:danger] = "Could not save quotation: #{e.message}"
   ensure
-    redirect_to_list_page
+    redirect_to_list_page unless performed?
   end
 
   def update
@@ -67,10 +69,12 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
     flash[:success] = "Quotation updated."
   rescue ActiveRecord::RecordNotFound
     flash[:danger] = "Quotation not found."
+  rescue Substack::Client::Busy => e
+    back_to_form(quotation, e.message)
   rescue => e
     flash[:danger] = "Could not update quotation: #{e.message}"
   ensure
-    redirect_to_list_page
+    redirect_to_list_page unless performed?
   end
 
   def destroy
@@ -174,6 +178,15 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
     return message if skipped.empty?
 
     "#{message} Skipped never-synced #{"page".pluralize(skipped.size)} #{skipped.to_sentence} — sync by hand when ready."
+  end
+
+  # The form again with what was typed, to send once Substack answers.
+  def back_to_form(quotation, message)
+    flash.now[:danger] = message
+    @quotation = quotation
+    load_quotations
+    load_reviews_pages
+    render :index, status: :unprocessable_entity
   end
 
   def redirect_to_list_page

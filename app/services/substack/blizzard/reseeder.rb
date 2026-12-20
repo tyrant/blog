@@ -11,7 +11,8 @@ module Substack
     class Reseeder
       include ServiceInterface
 
-      arguments :categorization, :uid, :note_url, client: nil
+      # note: what Client#get_note returned for note_url, when the caller has it already.
+      arguments :categorization, :uid, :note_url, client: nil, note: nil
 
       def execute
         @client ||= Substack::Client.new
@@ -21,7 +22,7 @@ module Substack
         comment_id = NoteParser.comment_id_from_url(@note_url)
         raise ArgumentError, "Not a Substack note URL" if comment_id.nil?
 
-        comment   = NoteParser.comment(@client.get_note(comment_id))
+        comment   = NoteParser.comment(@note || @client.get_note(comment_id))
         body_json = NoteParser.body_json(comment)
         raise "That note has no readable body" if body_json.blank?
 

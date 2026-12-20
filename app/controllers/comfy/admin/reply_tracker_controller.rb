@@ -25,10 +25,13 @@ class Comfy::Admin::ReplyTrackerController < Comfy::Admin::Cms::BaseController
       )
       flash[:success] = "Logged reply to #{reply.author_handle ? "@#{reply.author_handle}" : "the target"}."
     end
+  rescue Substack::Client::Busy => e
+    flash[:danger] = e.message
+    retry_url = params[:comment_url] # back in the form, ready to send again
   rescue => e
     flash[:danger] = "Could not log reply: #{e.message}"
   ensure
-    redirect_to comfy_admin_reply_tracker_path
+    redirect_to comfy_admin_reply_tracker_path(comment_url: retry_url)
   end
 
   def destroy

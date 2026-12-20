@@ -33,6 +33,30 @@ RSpec.describe Substack::Unsubscriber do
     end
   end
 
+  context 'when Substack refuses because the subscription is already over' do
+    before do
+      allow(client).to receive(:unsubscribe).and_raise(Substack::Client::Error, '400')
+      allow(client).to receive(:publication_subscription).and_return('is_subscribed' => false)
+    end
+
+    it { expect { unsubscribe }.to change(SubstackSubscription, :count).by(-1) }
+  end
+
+  context 'when Substack refuses and still lists the subscription' do
+    before do
+      allow(client).to receive(:unsubscribe).and_raise(Substack::Client::Error, '400')
+      allow(client).to receive(:publication_subscription).and_return('is_subscribed' => true)
+    end
+
+    it { expect { unsubscribe }.to raise_error(Substack::Client::Error, '400') }
+  end
+
+  context 'when Substack is busy' do
+    before { allow(client).to receive(:unsubscribe).and_raise(Substack::Client::Busy, 'busy') }
+
+    it { expect { unsubscribe }.to raise_error(Substack::Client::Busy) }
+  end
+
   context 'with a paid subscription' do
     let!(:subscription) { create :substack_subscription, membership_state: 'subscribed' }
 

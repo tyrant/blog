@@ -5,7 +5,7 @@
   %h5 Log a reply
   %p.text-muted.small Paste your reply's URL — the post/comment you replied to, its owner, and the timestamp are all looked up automatically.
   = form_with url: comfy_admin_reply_tracker_log_path, method: :post, class: "form-inline" do
-    = text_field_tag :comment_url, nil, class: "form-control mr-2", placeholder: "https://…/comment/… or a note URL", style: "width: 34rem;"
+    = text_field_tag :comment_url, params[:comment_url], class: "form-control mr-2", placeholder: "https://…/comment/… or a note URL", style: "width: 34rem;"
     = submit_tag "Log reply", class: "btn btn-primary"
 
 %section

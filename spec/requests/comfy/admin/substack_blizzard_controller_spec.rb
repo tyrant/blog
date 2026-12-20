@@ -448,6 +448,7 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
     end
 
     it { expect(response).to redirect_to comfy_admin_substack_blizzard_path(days: 14, page: 2) }
+    it { expect(WebMock).to have_requested(:get, 'https://substack.com/api/v1/reader/comment/999').once }
     it { expect(flash[:success]).to be_present }
     it { expect(categorization.reload.data['blizzard'][0]['text']).to start_with 'reseeded' }
     it { expect(categorization.reload.data['blizzard'][0]['notes'].size).to eq 2 }
@@ -491,6 +492,37 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
       it { expect(flash[:success]).to be_present }
       it { expect(BlizzardScheduleConfig.instance.data['blizzard'][0]['text']).to start_with 'reseeded' }
       it { expect(BlizzardScheduleConfig.instance.data['blizzard'][0]['notes'].size).to eq 1 }
+    end
+  end
+
+  describe 'recording a Note when Substack is busy' do
+    let(:note_url) { 'https://substack.com/@mikeyclarke/note/c-999' }
+    let(:record_params) { { categorization_id: categorization.id, uid: 'u0', url: note_url } }
+
+    before do
+      SubstackSyncConfig.instance.update!(session_cookie: 'sess')
+      stub_request(:get, 'https://substack.com/api/v1/reader/comment/999').to_return(status: 429)
+    end
+
+    context 'with record_and_reseed' do
+      before { post comfy_admin_substack_blizzard_record_and_reseed_path(format: :json), params: record_params, headers: admin_headers }
+
+      it { expect(response.parsed_body['error']).to include 'Substack is busy' }
+      it { expect(categorization.reload.data['blizzard'][0]['notes'].size).to eq 1 }
+    end
+
+    context 'with add_note' do
+      before { post comfy_admin_substack_blizzard_add_note_path(format: :json), params: record_params, headers: admin_headers }
+
+      it { expect(response).to have_http_status :unprocessable_entity }
+      it { expect(response.parsed_body['error']).to include 'Substack is busy' }
+      it { expect(categorization.reload.data['blizzard'][0]['notes'].size).to eq 1 }
+    end
+
+    context 'with add_note from a plain form' do
+      before { post comfy_admin_substack_blizzard_add_note_path, params: record_params, headers: admin_headers }
+
+      it { expect(flash[:danger]).to include 'Substack is busy' }
     end
   end
 

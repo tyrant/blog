@@ -135,6 +135,18 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
         expect(response).to redirect_to comfy_admin_quotations_path
       end
     end
+
+    context 'when Substack is busy' do
+      before do
+        allow(Substack::QuotationResolver).to receive(:execute).and_raise(Substack::Client::Busy, 'Substack is busy')
+        post comfy_admin_quotations_path, params: { comment_url: 'https://x/comment/1', quotation: 'typed blurb' }, headers: admin_headers
+      end
+
+      it { expect(response).to have_http_status :unprocessable_entity }
+      it { expect(response.body).to include 'Substack is busy' }
+      it { expect(Nokogiri::HTML(response.body).at_css('textarea[name="quotation"]').text).to include 'typed blurb' }
+      it { expect(SubstackQuotation.count).to eq 0 }
+    end
   end
 
   describe 'GET edit' do
@@ -382,6 +394,18 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
       it { expect(quotation.reload.post_title).to be_nil }
       it { expect(quotation.reload.post_image_url).to be_nil }
       it { expect(Substack::PostMetadata).to_not have_received(:execute) }
+    end
+
+    context 'when Substack is busy' do
+      before do
+        allow(Substack::PostMetadata).to receive(:execute).and_raise(Substack::Client::Busy, 'Substack is busy')
+        patch comfy_admin_quotation_path(quotation), params: { comment_url: 'https://x/comment/1', quotation: 'new blurb', post_url: 'https://manual/p/z' }, headers: admin_headers
+      end
+
+      it { expect(quotation.reload.quotation).to eq 'old' }
+      it { expect(response.body).to include 'Substack is busy' }
+      it { expect(Nokogiri::HTML(response.body).at_css('textarea[name="quotation"]').text).to include 'new blurb' }
+      it { expect(Nokogiri::HTML(response.body).at_css('input[name="post_url"]')['value']).to eq 'https://manual/p/z' }
     end
 
     context 'when the post lookup fails' do

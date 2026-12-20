@@ -57,6 +57,22 @@ RSpec.describe 'Comfy::Admin::ReplyTrackerController', type: :request do
     it { expect(response.body).to_not include 'someoneelse' }
   end
 
+  describe 'POST log when Substack is busy' do
+    before do
+      SubstackSyncConfig.instance.update!(session_cookie: 'sess')
+      stub_request(:get, 'https://substack.com/api/v1/reader/comment/1').to_return(status: 429)
+      post comfy_admin_reply_tracker_log_path, params: params, headers: admin_headers
+    end
+
+    it { expect(flash[:danger]).to include 'Substack is busy' }
+    it { expect(SubstackReply.count).to eq 0 }
+
+    it 'puts the URL back in the form' do
+      get response.location, headers: admin_headers
+      expect(Nokogiri::HTML(response.body).at_css('input[name="comment_url"]')['value']).to eq 'https://x/comment/1'
+    end
+  end
+
   describe 'POST log' do
     context 'when the reply resolves' do
       before { allow(Substack::ReplyResolver).to receive(:execute).and_return(resolved) }

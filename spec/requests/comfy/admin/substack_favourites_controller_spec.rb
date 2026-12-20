@@ -151,6 +151,11 @@ RSpec.describe 'Comfy::Admin::SubstackFavouritesController', type: :request do
       expect(SubstackUser.count).to eq 0
     end
 
+    it 'adds nobody when Substack is busy' do
+      allow(client).to receive(:public_profile_by_handle).and_raise(Substack::Client::Busy, 'Substack is busy')
+      expect { add(favourite: 'eva') }.to_not change(SubstackUser, :count)
+    end
+
     it 'refuses gibberish' do
       add(favourite: 'not a handle!')
       expect(flash[:danger]).to include 'enter a Substack handle'
@@ -161,6 +166,12 @@ RSpec.describe 'Comfy::Admin::SubstackFavouritesController', type: :request do
         allow(client).to receive(:handle_for).with('22').and_return('kim')
         add(user_id: '22', name: 'Keen Kim')
         expect(SubstackUser.find_by(user_id: 22)).to have_attributes(handle: 'kim', name: 'Keen Kim', favourite: true)
+      end
+
+      it 'says so when Substack is busy' do
+        allow(client).to receive(:handle_for).and_raise(Substack::Client::Busy, 'Substack is busy')
+        add(user_id: '22', name: 'Keen Kim')
+        expect(flash[:danger]).to include 'Substack is busy'
       end
 
       it 'adds them without a handle when that lookup fails' do

@@ -130,6 +130,8 @@ RSpec.describe 'Comfy::Admin::SubstackSubscriptionsController', type: :request d
     end
 
     context 'when Substack rejects the request' do
+      let(:still_subscribed) { true }
+
       before do
         allow(client).to receive(:unsubscribe).and_raise(Substack::Client::Error, 'Substack API 400: {"param":"publication_id"}')
         post comfy_unsubscribe_admin_substack_subscription_path(subscription), headers: admin_headers.merge('Accept' => 'text/vnd.turbo-stream.html')

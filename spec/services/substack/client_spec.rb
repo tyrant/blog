@@ -419,6 +419,30 @@ RSpec.describe Substack::Client do
       before { stub_request(:get, %r{substack\.com}).to_return(status: 429, body: 'Too Many Requests') }
       it { expect { client.get_note(1) }.to raise_error(Substack::Client::Error, /429/) }
     end
+
+    describe '.without_waiting' do
+      before { stub_request(:get, %r{substack\.com}).to_return(status: 429) }
+
+      it 'raises Busy' do
+        expect { described_class.without_waiting { client.get_note(1) } }.to raise_error(Substack::Client::Busy, /busy/)
+      end
+
+      it 'does not wait' do
+        described_class.without_waiting { client.get_note(1) } rescue nil
+        expect(client).to_not have_received(:backoff_sleep)
+      end
+
+      it 'asks Substack only once' do
+        described_class.without_waiting { client.get_note(1) } rescue nil
+        expect(WebMock).to have_requested(:get, %r{substack\.com}).once
+      end
+
+      it 'waits again afterwards' do
+        described_class.without_waiting { nil }
+        client.get_note(1) rescue nil
+        expect(client).to have_received(:backoff_sleep).at_least(:once)
+      end
+    end
   end
 
   describe 'session-health recording' do

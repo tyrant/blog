@@ -78,6 +78,8 @@ class Comfy::Admin::SubstackFavouritesController < Comfy::Admin::Cms::BaseContro
   def from_suggestion
     handle = params[:handle].presence || begin
       Substack::Client.new.handle_for(params[:user_id])
+    rescue Substack::Client::Busy
+      raise
     rescue StandardError
       nil
     end
@@ -91,6 +93,8 @@ class Comfy::Admin::SubstackFavouritesController < Comfy::Admin::Cms::BaseContro
       Substack::Client.new.public_profile_by_handle(handle)
     rescue Substack::Client::NotFound
       raise ArgumentError, "no Substack account @#{handle}"
+    rescue Substack::Client::Busy
+      raise
     rescue Substack::Client::Error
       {}
     end

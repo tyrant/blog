@@ -16,7 +16,14 @@ class Comfy::Admin::BaseController < ComfortableMexicanSofa.config.admin_base_co
   protect_from_forgery with: :exception
 
   before_action :authenticate
+  around_action :never_wait_for_substack
 
   layout "comfy/admin/cms"
+
+private
+
+  def never_wait_for_substack(&)
+    Substack::Client.without_waiting(&)
+  end
 
 end

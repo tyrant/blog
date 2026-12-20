@@ -162,7 +162,7 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
   end
 
   def add_note
-    timestamp = resolve_timestamp(params[:url]) if params[:url].present?
+    timestamp = note_timestamp(read_note(params[:url])) if params[:url].present?
 
     if params[:quotation_id].present?
       ok = SubstackQuotation.exists?(params[:quotation_id]) && params[:url].present?
@@ -200,6 +200,14 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
                status: (ok ? :ok : :unprocessable_entity)
       end
     end
+  rescue Substack::Client::Busy => e
+    respond_to do |format|
+      format.html do
+        flash[:danger] = e.message
+        redirect_back fallback_location: back_path
+      end
+      format.json { render json: { success: false, error: e.message }, status: :unprocessable_entity }
+    end
   end
 
   # The Next-repost form's single submit: records the Note URL as a repost of the
@@ -215,16 +223,17 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
     target = params[:categorization_id].present? ? Comfy::Cms::Categorization.find(params[:categorization_id]) : BlizzardScheduleConfig.instance
     raise ArgumentError, "No blizzard entry #{params[:uid]}" unless Array(target.data["blizzard"]).any? { |e| e["uid"] == params[:uid] }
 
+    note = read_note(url)
     Substack::Blizzard::RepostRecorder.execute(
       categorization_id: params[:categorization_id].presence,
       uid:               params[:uid],
       url:               url,
-      timestamp:         resolve_timestamp(url)
+      timestamp:         note_timestamp(note)
     )
     BlizzardScheduleConfig.instance.update!(last_reposted_at: Time.current)
 
     begin
-      entry = Substack::Blizzard::Reseeder.execute(categorization: target.reload, uid: params[:uid], note_url: url)
+      entry = Substack::Blizzard::Reseeder.execute(categorization: target.reload, uid: params[:uid], note_url: url, note: note)
     rescue => e
       reseed_error = e.message
     end
@@ -321,18 +330,23 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
     nil
   end
 
-  # The Note's actual creation time on Substack — a server-side read, allowed from
-  # the prod IP even though writes aren't. Falls back to now when the URL isn't a
-  # recognizable Note URL, the session cookie is stale, or the lookup otherwise
-  # fails — matches the same fallback RepostTicker already uses for automated posts.
-  def resolve_timestamp(url)
+  # The Note at url as Substack has it — a server-side read, allowed from the
+  # prod IP even though writes aren't. nil when it isn't a Note URL, the session
+  # cookie is stale, or the lookup otherwise fails; a busy Substack raises, since
+  # trying again soon will work.
+  def read_note(url)
     comment_id = Substack::NoteParser.comment_id_from_url(url)
-    return Time.current.utc.iso8601 if comment_id.blank?
-
-    comment = Substack::NoteParser.comment(Substack::Client.new.get_note(comment_id))
-    Substack::NoteParser.timestamp(comment) || Time.current.utc.iso8601
+    Substack::Client.new.get_note(comment_id) if comment_id.present?
+  rescue Substack::Client::Busy
+    raise
   rescue Substack::Client::Error
-    Time.current.utc.iso8601
+    nil
+  end
+
+  # When the Note was made, or now when that's unknown — the same fallback
+  # RepostTicker already uses for automated posts.
+  def note_timestamp(note)
+    (note && Substack::NoteParser.timestamp(Substack::NoteParser.comment(note))) || Time.current.utc.iso8601
   end
 
   # The Next-repost panel's history line for the entry just recorded, so its

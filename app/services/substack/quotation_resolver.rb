@@ -64,6 +64,8 @@ module Substack
         # Our own publication's pages hold others' blurbs; its owner is never the author.
         @client.publication_author(uri.host)
       end
+    rescue Substack::Client::Busy
+      raise # worth another try, unlike a lookup that can't work
     rescue Substack::Client::Error, JSON::ParserError, SocketError, Net::OpenTimeout, Net::ReadTimeout => e
       Rails.logger.warn("[QuotationResolver] no author for #{@comment_url}: #{e.message}")
       nil

@@ -30,11 +30,23 @@ module Substack
     # fall back to a manual publish (SubstackPendingPublish).
     class ReauthRequired < AuthError; end
     class NotFound < Error; end
+    # A rate limit or outage met inside .without_waiting.
+    class Busy < Error; end
 
     MAX_RETRIES = 5
     RETRYABLE   = [429, 502, 503, 504].freeze
     OPEN_TIMEOUT = 10
     READ_TIMEOUT = 30
+
+    # Inside the block, a busy Substack raises Busy instead of being waited out.
+    # For web pages: a sleeping request ties up one of the server's few app processes.
+    def self.without_waiting
+      previous = Thread.current[:substack_client_without_waiting]
+      Thread.current[:substack_client_without_waiting] = true
+      yield
+    ensure
+      Thread.current[:substack_client_without_waiting] = previous
+    end
 
     def initialize(session_cookie: SubstackSyncConfig.instance.session_cookie,
                    publication_host: SubstackSyncConfig.instance.publication_host)
@@ -403,7 +415,10 @@ module Substack
           http.request(req)
         end
 
-        if RETRYABLE.include?(response.code.to_i) && attempt <= MAX_RETRIES
+        busy = RETRYABLE.include?(response.code.to_i)
+        raise Busy, "Substack is busy. Try again in a minute." if busy && Thread.current[:substack_client_without_waiting]
+
+        if busy && attempt <= MAX_RETRIES
           backoff_sleep(retry_after(response, attempt))
           next
         end

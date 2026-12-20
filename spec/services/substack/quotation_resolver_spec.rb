@@ -62,6 +62,11 @@ RSpec.describe Substack::QuotationResolver do
         .to eq [193407428, 'Greblåks New', 'greblaksnew']
     end
 
+    it 'does not leave the author blank just because Substack is busy' do
+      allow(client).to receive(:publication_author).and_raise(Substack::Client::Busy, 'busy')
+      expect { resolved }.to raise_error(Substack::Client::Busy)
+    end
+
     it 'leaves the author blank when the lookup fails' do
       allow(client).to receive(:publication_author).and_raise(Substack::Client::Error, 'Substack homepage 503')
       expect(resolved.post_url).to eq Substack::PostMetadata::GENERIC_POST_URL
