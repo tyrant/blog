@@ -19,6 +19,7 @@
 
 # Learn more: http://github.com/javan/whenever
 
-every 1.day, at: '2:00 am' do
+# 13:00 UTC is 2 am in NZ summer, when the sites are quiet
+every 1.day, at: '1:00 pm' do
   command "/home/noob/monitor/venv/bin/python /home/noob/monitor/run_backup.py"
 end
