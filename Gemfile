@@ -3,9 +3,9 @@ git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
 ruby File.read('.ruby-version').strip
 
-gem 'rails', '~> 8.0'
+gem 'rails', '~> 8.0.5', '>= 8.0.5.2'
 gem 'pg', '~> 1.5'
-gem 'puma', '~> 6.0'
+gem 'puma', '~> 7.2', '>= 7.2.3'
 gem 'propshaft'
 gem 'solid_queue', '~> 1.1'
 gem 'mission_control-jobs', '~> 1.0'
@@ -13,7 +13,8 @@ gem 'jsbundling-rails'
 gem 'cssbundling-rails'
 gem 'jbuilder', '~> 2.7'
 
-gem 'image_processing', '~> 1.2'
+gem 'image_processing', '~> 2.0', '>= 2.0.3'
+gem 'ruby-vips' # image_processing 2 no longer installs it; Active Storage resizes with it
 gem 'bootsnap', '>= 1.16.0', require: false
 gem 'view_component'
 gem 'matrix'
