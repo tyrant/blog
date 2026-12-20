@@ -885,9 +885,36 @@ RSpec.describe 'Comfy::Admin::SubstackBlizzardController', type: :request do
       let(:form) { Nokogiri::HTML(response.body).at_css('#next-repost-suggestion form[action$="/schedule-note"]') }
 
       it('offers to schedule the suggestion') { expect(form).to be_present }
-      it('defaults to the next free text group slot') { expect(form.at_css('input[name="trigger_at"]')['value']).to eq '2026-12-19T11:00' }
+      it('leaves the time for the page to ask for') { expect(form.at_css('input[name="trigger_at"]')['value']).to be_nil }
+      it('asks for a slot of the suggestion’s kind') { expect(form.at_css('input[name="trigger_at"]')['data-next-slot-url']).to end_with 'next-slot?kind=text' }
+      it('does not wait for Substack') { expect(a_request(:any, /substack\.com/)).to_not have_been_made }
       it { expect(response.body).to include 'Scheduled Notes' }
       it { expect(response.body).to include 'Nothing scheduled by Blizzard yet.' }
+    end
+
+    describe 'GET next_slot' do
+      let(:kind) { 'text' }
+
+      before { get comfy_admin_substack_blizzard_next_slot_path(kind: kind), headers: admin_headers }
+
+      it { expect(response.parsed_body).to eq('slot' => '2026-12-19T11:00') }
+
+      context 'for a quotation' do
+        let(:kind) { 'quotation' }
+
+        it { expect(response.parsed_body).to eq('slot' => '2026-12-19T11:01') }
+      end
+    end
+
+    describe 'GET next_slot when Substack is busy' do
+      before do
+        stub_request(:get, %r{https://substack.com/api/v1/feed/drafts}).to_return(status: 429)
+        BlizzardScheduledNote.create!(kind: 'text', categorization_id: categorization.id, uid: 'u0', substack_id: 777,
+                                      url: note_url, trigger_at: Time.zone.parse('2026-12-19 11:00'))
+        get comfy_admin_substack_blizzard_next_slot_path(kind: 'text'), headers: admin_headers
+      end
+
+      it('goes by the Notes Blizzard scheduled itself') { expect(response.parsed_body).to eq('slot' => '2026-12-19T12:00') }
     end
 
     describe 'POST schedule_note' do

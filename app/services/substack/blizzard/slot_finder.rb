@@ -71,7 +71,7 @@ module Substack
       end
 
       # Minutes (as epoch seconds, UTC) holding a scheduled Note: Substack's own
-      # list, cached for five minutes since every Blizzard page render asks, plus
+      # list, cached for five minutes since every suggestion shown asks, plus
       # Blizzard's records in case the list is unavailable. Substack being
       # unreachable mustn't break the page, so any failure falls back to those.
       def taken

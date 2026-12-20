@@ -39,8 +39,9 @@
       = hidden_field_tag :days, days
       = hidden_field_tag :page, page
       = hidden_field_tag :q, q
-      = datetime_local_field_tag :trigger_at, blizzard_next_slot_value(BlizzardScheduledNote.kind_of(next_repost)),
-        class: "form-control form-control-sm mr-1", step: 60, required: true
+      = datetime_local_field_tag :trigger_at, nil, class: "form-control form-control-sm mr-1", step: 60, required: true,
+        data: { next_slot_url: comfy_admin_substack_blizzard_next_slot_path(kind: BlizzardScheduledNote.kind_of(next_repost)) }
       = submit_tag "Schedule", class: "btn btn-outline-primary btn-sm", data: { disable_with: false }
+      %span.next-slot-status.small.text-muted.ml-2 Finding the next free time…
     = render "note_history", categorization_id: next_repost["categorization_id"], uid: next_repost["uid"],
       quotation_id: next_repost["quotation_id"]

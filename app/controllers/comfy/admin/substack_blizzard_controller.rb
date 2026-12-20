@@ -44,6 +44,13 @@ class Comfy::Admin::SubstackBlizzardController < Comfy::Admin::Cms::BaseControll
     }
   end
 
+  # The next free slot for a suggestion of this ?kind=, as a datetime-local value.
+  # The panel asks for it once it's on screen: finding it can wait on Substack.
+  def next_slot
+    slot = Substack::Blizzard::SlotFinder.new.next_free(params[:kind])
+    render json: { slot: slot.strftime("%Y-%m-%dT%H:%M") }
+  end
+
   # Enqueues a backfill of every Substack post's notes (runs on the prod worker).
   def backfill_all
     BackfillAllJob.perform_later

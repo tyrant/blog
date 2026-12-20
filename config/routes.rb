@@ -162,6 +162,7 @@ Rails.application.routes.draw do
       post "admin/substack-blizzard/schedule-fill", to: "substack_blizzard#schedule_fill", as: :admin_substack_blizzard_schedule_fill
       delete "admin/substack-blizzard/scheduled/:id", to: "substack_blizzard#cancel_scheduled", as: :admin_substack_blizzard_scheduled_note
       get  "admin/substack-blizzard/next-repost-suggestion", to: "substack_blizzard#next_repost_suggestion", as: :admin_substack_blizzard_next_repost_suggestion
+      get  "admin/substack-blizzard/next-slot", to: "substack_blizzard#next_slot", as: :admin_substack_blizzard_next_slot
     end
   end
 

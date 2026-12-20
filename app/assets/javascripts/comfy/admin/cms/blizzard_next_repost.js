@@ -3,7 +3,10 @@
 
   window.CMS.blizzardNextRepost = (root = document) => {
     const container = document.getElementById('next-repost-suggestion');
-    if (container) container.querySelectorAll('form').forEach((form) => bindForm(form, onFormSuccess));
+    if (container) {
+      container.querySelectorAll('form').forEach((form) => bindForm(form, onFormSuccess));
+      container.querySelectorAll('[data-next-slot-url]').forEach(suggestSlot);
+    }
 
     // The Quotations list records each quotation's Notes in place too.
     root.querySelectorAll('form[data-quotation-note-form]').forEach((form) => {
@@ -16,6 +19,21 @@
       button.addEventListener('click', () => regenerate(button));
     });
   };
+
+  // Fills in the next free time, unless one was typed while it was being found.
+  function suggestSlot(input) {
+    const url = input.dataset.nextSlotUrl;
+    const status = input.form.querySelector('.next-slot-status');
+    delete input.dataset.nextSlotUrl;
+
+    fetch(url, { headers: { Accept: 'application/json' } })
+      .then((response) => response.json())
+      .then(({ slot }) => {
+        if (!input.value) input.value = slot;
+        status.remove();
+      })
+      .catch(() => { status.textContent = 'Couldn’t find a free time. Pick one yourself.'; });
+  }
 
   function bindForm(form, onSuccess) {
     if (form.dataset.blizzardAjaxBound) return;
