@@ -50,12 +50,20 @@ on the prod box.
   Type=simple
   WorkingDirectory=/home/noob/blog/current
   Environment=RAILS_ENV=production
+  Environment=SOLID_QUEUE_SUPERVISOR_MODE=async
+  Environment=RAILS_MAX_THREADS=10
   ExecStart=/home/noob/.rbenv/bin/rbenv exec bundle exec bin/jobs
   Restart=always
   RestartSec=5
   [Install]
   WantedBy=default.target
   ```
+
+  `async` runs the supervisor, dispatcher, worker and scheduler as threads of one
+  process instead of four processes: about 250 MB instead of 540 MB with 60 test
+  jobs (2026-12-21). The catch: a crash stops the whole queue until systemd
+  restarts it 5 seconds later. All of them then share one database pool, hence
+  `RAILS_MAX_THREADS=10` (the default of 5 was fully used in the same test).
 
   Lingering keeps it running across logout/reboot (one-time, needs sudo):
 
@@ -66,6 +74,10 @@ on the prod box.
 
 - **Deploys** restart it via a Capistrano hook (`solid_queue:restart`, after
   `deploy:published`) so it picks up new code. The hook is `|| true`-tolerant.
+
+The worker looks for new jobs once a second (`polling_interval` in
+`config/queue.yml`), so a job starts up to a second after it's queued. At ten
+times a second, the looking alone used 3–4% of the server's CPU all day.
 
 ## Operating it
 
