@@ -50,20 +50,7 @@ class PostsController < Comfy::Blog::PostsController
 
     @cms_layout = @cms_post.layout
 
-    years = @cms_site.blog_posts.published
-                     .where.not(id: @cms_post.id)
-                     .distinct
-                     .pluck(Arel.sql("EXTRACT(YEAR FROM published_at)::int"))
-                     .sort
-                     .reverse
-
-    @yearly_random_posts = years.map do |year|
-        @cms_site.blog_posts.published
-                .where.not(id: @cms_post.id)
-                .where(Arel.sql("EXTRACT(YEAR FROM published_at)::int = ?"), year)
-                .order(Arel.sql("RANDOM()"))
-                .first
-      end.compact || []
+    @yearly_random_posts = yearly_random_posts
 
     return render(layout: app_layout) unless redesign?
 
@@ -90,6 +77,20 @@ class PostsController < Comfy::Blog::PostsController
   end
 
   private
+
+  # A random post from each year for the sidebar, newest year first. The draw is
+  # kept for ten minutes, two to a year so each post's page can leave itself out.
+  def yearly_random_posts
+    drawn_ids = Rails.cache.fetch(["yearly_random_post_ids", @cms_site.id], expires_in: 10.minutes) do
+      @cms_site.blog_posts.published.pluck(:id, :published_at).shuffle
+               .group_by { |_id, published_at| published_at.year }
+               .flat_map { |_year, posts| posts.first(2).map(&:first) }
+    end
+
+    @cms_site.blog_posts.published.where(id: drawn_ids - [@cms_post.id]).includes(:tags)
+             .sort_by { drawn_ids.index(_1.id) }.uniq { _1.published_at.year }
+             .sort_by { -_1.published_at.year }
+  end
 
   def admin_authenticated?
     admin_signed_in?
