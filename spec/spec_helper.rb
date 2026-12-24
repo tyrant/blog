@@ -6,6 +6,11 @@ SimpleCov.start 'rails' do
   add_filter '/vendor/'
   add_filter '/bin/'
   add_filter '/db/'
+  # Comfy's install generators and its seeds import/export run only from the
+  # command line (seeds are off in the app; `rake comfy:cms_seeds:*` is
+  # unused), so like db/ and bin/ they don't count.
+  add_filter '/lib/generators/'
+  add_filter '/lib/comfortable_mexican_sofa/seeds'
   minimum_coverage 85
   
   add_group 'Models', 'app/models'

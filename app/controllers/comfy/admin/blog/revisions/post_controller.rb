@@ -6,9 +6,11 @@ class Comfy::Admin::Blog::Revisions::PostController < Comfy::Admin::Cms::Revisio
     @current_content = @record.fragments.each_with_object({}) do |b, c|
       c[b.identifier] = b.content
     end
+    # Older revisions were stored as YAML, with symbol keys; newer ones as
+    # JSON, which loads with string keys. Either way, look fragments up alike.
+    fragments = Array(@revision.data["fragments_attributes"]).map(&:with_indifferent_access)
     @versioned_content = @record.fragments.each_with_object({}) do |b, c|
-      data = @revision.data["fragments_attributes"].detect { |r| r[:identifier] == b.identifier }
-      c[b.identifier] = data.try(:[], :content)
+      c[b.identifier] = fragments.detect { |r| r[:identifier] == b.identifier }&.[](:content)
     end
 
     render "comfy/admin/cms/revisions/show"
