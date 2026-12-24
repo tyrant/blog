@@ -23,6 +23,11 @@ module Substack
       NEUTRAL_WORDING = { "they_are" => "they're", "send_love" => "check 'em out and/or send them some love.",
                           "send_love_and_post" => "send them some love and/or check out their posts. Here's one you may like:" }.freeze
 
+      # What the wording draws from the main publication's subtitle variables,
+      # and how many values of each it needs: two different compliments and a
+      # quantity ("Bags of thanks to the Most Spiffy …, they're cracking").
+      WORDING_NEEDS = { "compliment" => 2, "quantity" => 1 }.freeze
+
       def build(quotation)
         standing = reviews_standing(quotation)
         {
@@ -208,12 +213,35 @@ module Substack
         }
       end
 
+      # What these subtitle variables lack for the wording, each phrased to
+      # follow "Subtitle variables"; [] when they'll do. SubstackDestination
+      # checks it on save and before syncing.
+      def wording_problems(variables)
+        WORDING_NEEDS.filter_map do |key, needed|
+          next if Array(variables[key]).size >= needed
+
+          "need at least #{needed} “#{key}” #{needed == 1 ? "value" : "values"} for the quotations’ wording"
+        end
+      end
+
+      # n different compliments at random.
       def random_compliment(n: 1)
-        Array(SubstackSyncConfig.instance.subtitle_variables["compliment"]).sample(n)
+        wording_values("compliment", at_least: n).sample(n)
       end
 
       def random_quantity
-        Array(SubstackSyncConfig.instance.subtitle_variables["quantity"]).sample
+        wording_values("quantity", at_least: 1).sample
+      end
+
+      # The configured values for key. Raises, rather than leave a blank in a
+      # Note or Reviews page, when there are fewer than at_least.
+      def wording_values(key, at_least:)
+        values = Array(SubstackSyncConfig.instance.subtitle_variables[key])
+        return values if values.size >= at_least
+
+        raise SubtitleTemplate::MissingVariables,
+              "#{SubstackSyncConfig::NAME}'s subtitle variables have #{values.size} “#{key}” " \
+              "#{values.size == 1 ? "value" : "values"}; a quotation needs #{at_least}. Fix them in its Substack settings."
       end
     end
   end

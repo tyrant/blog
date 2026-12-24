@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe Substack::TemplateCapturer do
+  # Quotation units draw their thank-you wording from the subtitle variables.
+  before { SubstackSyncConfig.instance.update!(subtitle_variables_json: { compliment: %w[spiffy cracking], quantity: %w[bags] }.to_json) }
+
   subject(:capture) { described_class.execute(draft_id: 42, client: client) }
 
   let(:client) { instance_double(Substack::Client) }

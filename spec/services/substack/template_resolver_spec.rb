@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe Substack::TemplateResolver do
+  # Quotation units draw their thank-you wording from the subtitle variables.
+  before { SubstackSyncConfig.instance.update!(subtitle_variables_json: { compliment: %w[spiffy cracking], quantity: %w[bags] }.to_json) }
+
   let(:site) { create :site }
   let(:layout) { create :layout, site: site }
   let(:post) { create :post, site: site, layout: layout }

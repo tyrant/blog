@@ -3,10 +3,13 @@
 require 'rails_helper'
 
 RSpec.describe SubstackSyncConfig do
+  # Everything the quotations' wording needs, so saves aren't refused for it.
+  let(:wording) { { 'compliment' => %w[spiffy cracking], 'quantity' => %w[bags] } }
+
   describe '#subtitle_for' do
     let(:site) { create :site }
     let(:post) { create :post, site: site }
-    let(:config) { described_class.instance.tap { |c| c.update!(subtitle: 'The subtitle') } }
+    let(:config) { described_class.instance.tap { |c| c.update!(subtitle: 'The subtitle', subtitle_variables_json: wording.to_json) } }
 
     it 'uses the subtitle for every post' do
       expect(config.subtitle_for(post)).to eq 'The subtitle'
@@ -20,12 +23,22 @@ RSpec.describe SubstackSyncConfig do
     context 'with template variables' do
       let(:config) do
         described_class.instance.tap do |c|
-          c.update!(subtitle: 'Subtitle: {{ x }}', subtitle_variables_json: '{"x":["only"]}')
+          c.update!(subtitle: 'Subtitle: {{ x }}', subtitle_variables_json: wording.merge('x' => ['only']).to_json)
         end
       end
 
       it 'renders the subtitle template with a random variable pick' do
         expect(config.subtitle_for(post)).to eq 'Subtitle: only'
+      end
+    end
+
+    # As with a value saved before the check on save existed.
+    context 'with variables stored that leave a gap' do
+      before { config.update_columns(subtitle: 'Hi {{ kin }}', subtitle_variables_json: "{'kin': ['aunt']}") }
+
+      it 'raises rather than send the subtitle with raw tokens' do
+        expect { config.subtitle_for(post) }
+          .to raise_error(Substack::SubtitleTemplate::MissingVariables, /\ASexyverse Advice's subtitle variables aren't valid JSON/)
       end
     end
   end
@@ -34,28 +47,72 @@ RSpec.describe SubstackSyncConfig do
     subject(:config) { described_class.instance }
 
     it 'sorts each array alphabetically (case-insensitive)' do
-      config.update!(subtitle_variables_json: '{"x":["baz","Bar","apple"]}')
+      config.update!(subtitle_variables_json: wording.merge('x' => %w[baz Bar apple]).to_json)
       expect(config.reload.subtitle_variables['x']).to eq %w[apple Bar baz]
     end
 
     it 'pretty-prints with each entry on its own line' do
-      config.update!(subtitle_variables_json: '{"x":["a","b"]}')
-      expect(config.reload.subtitle_variables_json).to eq %({\n  "x": [\n    "a",\n    "b"\n  ]\n})
-    end
-
-    it 'leaves invalid JSON untouched' do
-      config.update!(subtitle_variables_json: 'not json')
-      expect(config.reload.subtitle_variables_json).to eq 'not json'
-    end
-
-    it 'leaves a blank value untouched' do
-      config.update!(subtitle_variables_json: '')
-      expect(config.reload.subtitle_variables_json).to eq ''
+      config.update!(subtitle_variables_json: { 'compliment' => %w[b a], 'quantity' => %w[bags] }.to_json)
+      expect(config.reload.subtitle_variables_json)
+        .to eq %({\n  "compliment": [\n    "a",\n    "b"\n  ],\n  "quantity": [\n    "bags"\n  ]\n})
     end
 
     it 'does not sort the object keys, only the arrays' do
-      config.update!(subtitle_variables_json: '{"z":["1"],"a":["2"]}')
-      expect(config.reload.subtitle_variables.keys).to eq %w[z a]
+      config.update!(subtitle_variables_json: { 'z' => ['1'], **wording, 'a' => ['2'] }.to_json)
+      expect(config.reload.subtitle_variables.keys).to eq %w[z compliment quantity a]
+    end
+  end
+
+  describe 'checking the subtitle variables on save' do
+    subject(:config) { described_class.instance }
+
+    def messages = config.errors.full_messages
+
+    it 'accepts variables with everything the subtitle and quotations use' do
+      config.assign_attributes(subtitle: 'Most {{ compliment }}', subtitle_variables_json: wording.to_json)
+      expect(config).to be_valid
+    end
+
+    it 'refuses invalid JSON, quoting the spot but not the parser\'s line number' do
+      config.subtitle_variables_json = %({\n  "kin": [\n    "aunt",\n    'uncle'\n  ]\n})
+      expect(config).to_not be_valid
+      expect(messages).to eq ["Subtitle variables aren't valid JSON (unexpected character: ''uncle'')"]
+    end
+
+    it 'refuses JSON that isn\'t an object' do
+      config.subtitle_variables_json = '[1, 2]'
+      expect(config).to_not be_valid
+      expect(messages.first).to start_with 'Subtitle variables must be a JSON object of lists'
+    end
+
+    it 'refuses a {{ variable }} in the subtitle with no values' do
+      config.assign_attributes(subtitle: 'Hi {{ kin }}', subtitle_variables_json: wording.merge('kin' => []).to_json)
+      expect(config).to_not be_valid
+      expect(messages).to eq ['Subtitle variables have no “kin” values for the subtitle’s {{ kin }}']
+    end
+
+    it 'refuses too few compliments or no quantity, which the quotations\' wording needs' do
+      config.subtitle_variables_json = { 'compliment' => ['spiffy'] }.to_json
+      expect(config).to_not be_valid
+      expect(messages).to eq ['Subtitle variables need at least 2 “compliment” values for the quotations’ wording',
+                              'Subtitle variables need at least 1 “quantity” value for the quotations’ wording']
+    end
+
+    it 'refuses blank variables, which leave the quotations no wording' do
+      config.update_column(:subtitle_variables_json, wording.to_json)
+      config.subtitle_variables_json = ''
+      expect(config).to_not be_valid
+    end
+
+    it 'checks a change to the subtitle alone too' do
+      config.update_column(:subtitle_variables_json, wording.to_json)
+      config.subtitle = '{{ missing }}'
+      expect(config).to_not be_valid
+    end
+
+    it 'lets other settings save past a value stored before the check' do
+      config.update_column(:subtitle_variables_json, 'not json')
+      expect { config.update!(reviews_page_size: 15) }.to_not raise_error
     end
   end
 

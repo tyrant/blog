@@ -14,21 +14,58 @@ module SubstackDestination
     # array of ProseMirror blocks.
     validate :footer_json_is_array
 
+    # Refuse subtitle variables that would leave gaps (subtitle_variable_problems).
+    # Checked only when the subtitle or its variables change, so a value stored
+    # before this check can't block unrelated saves, such as a session check;
+    # the syncers refuse to use one instead (ensure_subtitle_variables!).
+    validate :subtitle_variables_usable,
+             if: -> { will_save_change_to_subtitle? || will_save_change_to_subtitle_variables_json? }
+
     # Tidy the subtitle variables JSON on save: sort each array's entries
-    # alphabetically and pretty-print (one entry per line). Invalid JSON is left
-    # untouched for the author to fix.
+    # alphabetically and pretty-print (one entry per line).
     before_save :normalize_subtitle_variables_json
   end
 
   # The subtitle for a post: the subtitle template, rendered with a random pick
   # per {{ variable }} from subtitle_variables. (The post arg is kept for the
-  # caller's sake: the subtitle doesn't vary by post.)
+  # caller's sake: the subtitle doesn't vary by post.) Raises rather than
+  # render one with gaps; see ensure_subtitle_variables!.
   def subtitle_for(_post)
+    ensure_subtitle_variables!
     Substack::SubtitleTemplate.render(subtitle.to_s, subtitle_variables)
   end
 
+  # Raises SubtitleTemplate::MissingVariables, saying what's wrong, if the
+  # subtitle variables have problems (subtitle_variable_problems). The syncers
+  # call it before writing anything to Substack, so a broken value stops the
+  # sync, instead of going out as raw {{ tokens }} and blank words.
+  def ensure_subtitle_variables!
+    problems = subtitle_variable_problems
+    return if problems.empty?
+
+    raise Substack::SubtitleTemplate::MissingVariables,
+          "#{name}'s subtitle variables #{problems.to_sentence}. Fix them in its Substack settings."
+  end
+
+  # What's wrong with the subtitle variables, each phrased to follow "Subtitle
+  # variables": they aren't valid JSON, or they lack values for a {{ variable }}
+  # the subtitle uses or, where posts carry quotations, for the quotations'
+  # wording (Blizzard::QuotationNote::WORDING_NEEDS). [] when nothing is.
+  def subtitle_variable_problems
+    error = subtitle_variables_json_error
+    return [error] if error
+
+    variables = subtitle_variables
+    problems = Substack::SubtitleTemplate.missing_variables(subtitle, variables).map do |key|
+      "have no “#{key}” values for the subtitle’s {{ #{key} }}"
+    end
+    problems.concat(Substack::Blizzard::QuotationNote.wording_problems(variables)) if quotations?
+    problems
+  end
+
   # The subtitle template variables ({ "var" => ["a", "b"] }) parsed from the JSON
-  # textarea; empty hash when unset or unparseable (the author keeps it consistent).
+  # textarea; empty hash when unset or unparseable (subtitle_variable_problems
+  # says which).
   def subtitle_variables
     return {} if subtitle_variables_json.blank?
 
@@ -63,6 +100,25 @@ module SubstackDestination
     elsif !footer_json.nil? && !footer_json.is_a?(Array)
       errors.add(:footer_json, "must be a JSON array of blocks")
     end
+  end
+
+  def subtitle_variables_usable
+    subtitle_variable_problems.each { |problem| errors.add(:subtitle_variables_json, problem) }
+  end
+
+  # Why the variables JSON can't be read, or nil when it can (or is blank).
+  # Leaves out the parser's "at line N column N": its line numbers run one
+  # short past the first line (json 2.18), and the snippet it quotes is enough
+  # to find the spot.
+  def subtitle_variables_json_error
+    return nil if subtitle_variables_json.blank?
+
+    parsed = JSON.parse(subtitle_variables_json)
+    return nil if parsed.is_a?(Hash)
+
+    "must be a JSON object of lists, like {\"kin\": [\"aunt\", \"uncle\"]}"
+  rescue JSON::ParserError => e
+    "aren't valid JSON (#{e.message.sub(/ at line \d+ column \d+\z/, "")})"
   end
 
   def normalize_subtitle_variables_json

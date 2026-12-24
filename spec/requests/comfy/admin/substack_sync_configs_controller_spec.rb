@@ -110,10 +110,14 @@ RSpec.describe 'Comfy::Admin::SubstackSyncConfigsController', type: :request do
   end
 
   describe 'PATCH update' do
+    # Already in the order saving sorts lists into.
+    let(:wording) { { 'compliment' => %w[cracking spiffy], 'quantity' => %w[bags] } }
+
     context 'with valid params' do
       before do
         patch comfy_admin_substack_sync_config_path,
-          params: { substack_sync_config: { subtitle: 'New sub', footer_json_text: '[{"type":"button"}]' } },
+          params: { substack_sync_config: { subtitle: 'New sub', subtitle_variables_json: wording.to_json,
+                                            footer_json_text: '[{"type":"button"}]' } },
           headers: admin_headers
       end
 
@@ -145,11 +149,24 @@ RSpec.describe 'Comfy::Admin::SubstackSyncConfigsController', type: :request do
     context 'with subtitle template variables' do
       before do
         patch comfy_admin_substack_sync_config_path,
-          params: { substack_sync_config: { subtitle_variables_json: '{"x":["a"]}', footer_json_text: '[]' } },
+          params: { substack_sync_config: { subtitle_variables_json: wording.merge('x' => ['a']).to_json, footer_json_text: '[]' } },
           headers: admin_headers
       end
 
-      it { expect(SubstackSyncConfig.instance.subtitle_variables).to eq('x' => ['a']) }
+      it { expect(SubstackSyncConfig.instance.subtitle_variables).to eq wording.merge('x' => ['a']) }
+    end
+
+    context 'with invalid subtitle variables JSON' do
+      before do
+        SubstackSyncConfig.instance.update!(subtitle_variables_json: wording.to_json)
+        patch comfy_admin_substack_sync_config_path,
+          params: { substack_sync_config: { subtitle_variables_json: %({"compliment": ['spiffy']}), footer_json_text: '[]' } },
+          headers: admin_headers
+      end
+
+      it { expect(response).to have_http_status :success }
+      it { expect(CGI.unescapeHTML(response.body)).to include "Subtitle variables aren't valid JSON" }
+      it { expect(SubstackSyncConfig.instance.subtitle_variables).to eq wording }
     end
 
     context 'with invalid footer JSON' do

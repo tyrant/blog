@@ -27,6 +27,9 @@ module Substack
 
       post = Comfy::Blog::Post.find(@post_id)
       @config ||= post.substack_destination
+      # Stop before uploading images or writing the draft if the subtitle or a
+      # footer quotation's wording would have gaps.
+      @config.ensure_subtitle_variables!
       @client ||= Substack::Client.new(publication_host: @config.publication_host)
 
       doc = HtmlToProseMirror.execute(html: post.content_cache.to_s, image_resolver: method(:resolve_image))

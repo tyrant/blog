@@ -10,7 +10,7 @@ RSpec.describe 'Quotation Substack user Select2', type: :system do
 
   before do
     # The list's Blizzard thank-you wording draws two distinct compliments; configured as in prod.
-    SubstackSyncConfig.instance.update!(subtitle_variables_json: { compliment: %w[spiffy cracking] }.to_json)
+    SubstackSyncConfig.instance.update!(subtitle_variables_json: { compliment: %w[spiffy cracking], quantity: %w[bags] }.to_json)
     page.driver.browser.manage.window.resize_to(1280, 800)
     sign_in_admin_in_browser
     visit "http://#{Capybara.server_host}:#{Capybara.server_port}/admin/quotations/#{quotation.id}/edit"

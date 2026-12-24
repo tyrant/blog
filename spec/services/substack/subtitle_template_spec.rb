@@ -53,4 +53,16 @@ RSpec.describe Substack::SubtitleTemplate do
       expect(described_class.render('{{ other }}', { 'other' => ['lovely'] })).to eq 'lovely'
     end
   end
+
+  describe '.missing_variables' do
+    it 'names each variable with no values, once, in order of use' do
+      template = '{{ b }} {{ ok }} {{a}} {{ b }} {{ empty }} {{ text }}'
+      variables = { 'ok' => ['y'], 'empty' => [], 'text' => 'not a list' }
+      expect(described_class.missing_variables(template, variables)).to eq %w[b a empty text]
+    end
+
+    it { expect(described_class.missing_variables('{{ x }}', { 'x' => ['y'] })).to eq [] }
+    it { expect(described_class.missing_variables('{{ x }}', nil)).to eq ['x'] }
+    it { expect(described_class.missing_variables(nil, {})).to eq [] }
+  end
 end

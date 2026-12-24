@@ -58,6 +58,9 @@ module Substack
       @config ||= SubstackSyncConfig.instance
       return if @config.reviews_draft_id.blank?
 
+      # Stop before creating or writing any page if the subtitle or the
+      # reviews' thank-you wording would have gaps.
+      @config.ensure_subtitle_variables!
       @client ||= Substack::Client.new(publication_host: @config.publication_host)
 
       groups     = @config.reviews_page_groups

@@ -35,3 +35,10 @@ en:
   support:
     array:
       last_word_connector: " and "
+  # Names validation messages use: "Subtitle variables aren't valid JSON …".
+  activerecord:
+    attributes:
+      substack_sync_config:
+        subtitle_variables_json: "Subtitle variables"
+      substack_publication:
+        subtitle_variables_json: "Subtitle variables"

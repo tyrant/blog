@@ -20,7 +20,8 @@ RSpec.describe RotateSubstackQuotationsJob, type: :job do
   end
 
   before do
-    SubstackSyncConfig.instance.update!(quotation_rotation_enabled: true)
+    SubstackSyncConfig.instance.update!(quotation_rotation_enabled: true,
+                                        subtitle_variables_json: { compliment: %w[spiffy cracking], quantity: %w[bags] }.to_json)
     allow(Substack::Client).to receive(:new).and_return(client)
     allow(client).to receive(:update_draft)
     allow(client).to receive(:publish_draft)

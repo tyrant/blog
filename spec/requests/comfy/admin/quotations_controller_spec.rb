@@ -8,7 +8,7 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
   before { reset_cms_config }
 
   # The Blizzard thank-you wording draws two distinct compliments; configured as in prod.
-  before { SubstackSyncConfig.instance.update!(subtitle_variables_json: { compliment: %w[spiffy cracking] }.to_json) }
+  before { SubstackSyncConfig.instance.update!(subtitle_variables_json: { compliment: %w[spiffy cracking], quantity: %w[bags] }.to_json) }
 
   describe 'GET index' do
     before do
@@ -537,7 +537,7 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
 
     before do
       config.update!(reviews_page_size: 2, reviews_draft_id: 555, publication_host: 'pub.substack.com',
-                     subtitle_variables_json: '{"compliment": ["kind", "spiffy"]}')
+                     subtitle_variables_json: '{"compliment": ["kind", "spiffy"], "quantity": ["bags"]}')
     end
 
     def rows

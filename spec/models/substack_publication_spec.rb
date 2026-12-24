@@ -64,6 +64,17 @@ RSpec.describe SubstackPublication do
     expect(work.subtitle_for(post)).to eq 'Why not?'
   end
 
+  it 'needs no quotation wording in its subtitle variables, as its posts carry none' do
+    work.assign_attributes(subtitle: 'Plain', subtitle_variables_json: '')
+    expect(work).to be_valid
+  end
+
+  it 'still refuses a {{ variable }} in its subtitle with no values' do
+    work.assign_attributes(subtitle: 'Why {{ x }}?', subtitle_variables_json: '{"y":["not"]}')
+    expect(work).not_to be_valid
+    expect(work.errors.full_messages).to eq ['Subtitle variables have no “x” values for the subtitle’s {{ x }}']
+  end
+
   it 'rejects a footer that isn’t a JSON array' do
     work.footer_json_text = '{"type":"paragraph"}'
     expect(work).not_to be_valid

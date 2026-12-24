@@ -17,7 +17,7 @@ RSpec.describe Substack::PostSyncer do
     instance_double(SubstackSyncConfig, author_id: 42, publication_host: 'pub.substack.com',
                                         subtitle_for: 'The fixed subtitle', footer_json: footer, default_tags: tags,
                                         category_label: 'Substack', 'quotations?': true, 'free_only?': false,
-                                        section_attrs_for: section_attrs)
+                                        section_attrs_for: section_attrs, ensure_subtitle_variables!: nil)
   end
 
   def substack_categorization
@@ -32,6 +32,19 @@ RSpec.describe Substack::PostSyncer do
     post.update_column(:content_cache, '<p>Body</p>')
     allow(client).to receive(:update_draft)
     allow(client).to receive(:add_tag)
+  end
+
+  describe 'when the subtitle variables leave a gap' do
+    before do
+      allow(config).to receive(:ensure_subtitle_variables!)
+        .and_raise(Substack::SubtitleTemplate::MissingVariables, 'no compliments')
+    end
+
+    it 'raises before writing a draft' do
+      expect(client).to_not receive(:create_draft)
+      expect { sync }.to raise_error(Substack::SubtitleTemplate::MissingVariables)
+      expect(client).to_not have_received(:update_draft)
+    end
   end
 
   describe 'a post with no Substack link' do

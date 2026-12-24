@@ -7,7 +7,7 @@ RSpec.describe Substack::ReviewsPageSyncer do
   let(:client) { instance_double(Substack::Client) }
 
   # The Blizzard thank-you wording draws two distinct compliments; configured as in prod.
-  before { SubstackSyncConfig.instance.update!(subtitle_variables_json: { compliment: %w[spiffy cracking] }.to_json) }
+  before { SubstackSyncConfig.instance.update!(subtitle_variables_json: { compliment: %w[spiffy cracking], quantity: %w[bags] }.to_json) }
 
   def quote(attrs = {})
     SubstackQuotation.create!({ quotation: 'a blurb', comment_url: 'https://sub/p/a/comment/1',
@@ -749,6 +749,21 @@ RSpec.describe Substack::ReviewsPageSyncer do
       it 'still numbers on from page 1' do
         expect(bodies[556].find { |b| b['type'] == 'heading' && b.dig('attrs', 'level') == 4 }['content'].first['text']).to eq '#3'
       end
+    end
+  end
+
+  context 'when the subtitle variables leave the reviews\' thanks a gap' do
+    before do
+      config.update!(reviews_draft_id: 555)
+      config.update_column(:subtitle_variables_json, { compliment: %w[spiffy] }.to_json)
+      quote
+    end
+
+    it 'raises before reading, creating or writing any page' do
+      expect(client).to_not receive(:get_draft)
+      expect(client).to_not receive(:create_draft)
+      expect(client).to_not receive(:update_draft)
+      expect { sync }.to raise_error(Substack::SubtitleTemplate::MissingVariables, /need at least 2 “compliment” values/)
     end
   end
 

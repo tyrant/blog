@@ -10,8 +10,10 @@ RSpec.describe Substack::Blizzard::QuotationNote do
                             substack_user: create(:substack_user, name: 'Eva', handle: 'eva', user_id: 69847396) }.merge(attrs))
   end
 
+  # The same compliment twice, so the title always reads CRACKING while the
+  # thanks still has the two it needs.
   let(:config) do
-    instance_double(SubstackSyncConfig, subtitle_variables: { 'compliment' => ['cracking'], 'quantity' => ['bags'] })
+    instance_double(SubstackSyncConfig, subtitle_variables: { 'compliment' => %w[cracking cracking], 'quantity' => ['bags'] })
   end
 
   # Every Reviews page exists unless an example says otherwise.
@@ -57,7 +59,7 @@ RSpec.describe Substack::Blizzard::QuotationNote do
 
     describe 'when no compliment is configured' do
       before { allow(config).to receive(:subtitle_variables).and_return({}) }
-      it { expect(node['content'][1]['text']).to eq '' }
+      it { expect { node }.to raise_error(Substack::SubtitleTemplate::MissingVariables) }
     end
 
     describe 'when the quotation is on the Reviews pages' do
@@ -197,8 +199,11 @@ RSpec.describe Substack::Blizzard::QuotationNote do
     end
 
     describe 'when no quantity is configured' do
-      before { allow(config).to receive(:subtitle_variables).and_return({}) }
-      it { expect(nodes[0]['text']).to eq ' of thanks to the ' }
+      before { allow(config).to receive(:subtitle_variables).and_return('compliment' => %w[spiffy cracking]) }
+
+      it 'raises rather than thank them with a blank' do
+        expect { nodes }.to raise_error(Substack::SubtitleTemplate::MissingVariables, /0 “quantity” values; a quotation needs 1/)
+      end
     end
 
     describe 'with a post to send them to' do
@@ -313,6 +318,12 @@ RSpec.describe Substack::Blizzard::QuotationNote do
   describe '.random_compliment' do
     it { expect(described_class.random_compliment).to eq ['cracking'] }
 
+    it 'raises when there are fewer compliments than asked for' do
+      allow(config).to receive(:subtitle_variables).and_return('compliment' => ['spiffy'])
+      expect { described_class.random_compliment(n: 2) }
+        .to raise_error(Substack::SubtitleTemplate::MissingVariables, /1 “compliment” value; a quotation needs 2/)
+    end
+
     it 'draws n distinct compliments' do
       allow(SubstackSyncConfig).to receive(:instance)
         .and_return(instance_double(SubstackSyncConfig, subtitle_variables: { 'compliment' => %w[a b c] }))
@@ -323,7 +334,7 @@ RSpec.describe Substack::Blizzard::QuotationNote do
 
     describe 'when none configured' do
       before { allow(config).to receive(:subtitle_variables).and_return({}) }
-      it { expect(described_class.random_compliment).to eq [] }
+      it { expect { described_class.random_compliment }.to raise_error(Substack::SubtitleTemplate::MissingVariables) }
     end
   end
 
@@ -332,7 +343,17 @@ RSpec.describe Substack::Blizzard::QuotationNote do
 
     describe 'when none configured' do
       before { allow(config).to receive(:subtitle_variables).and_return({}) }
-      it { expect(described_class.random_quantity).to be_nil }
+      it { expect { described_class.random_quantity }.to raise_error(Substack::SubtitleTemplate::MissingVariables) }
+    end
+  end
+
+  describe '.wording_problems' do
+    it { expect(described_class.wording_problems('compliment' => %w[a b], 'quantity' => ['bags'])).to eq [] }
+
+    it 'names each thing the wording lacks' do
+      expect(described_class.wording_problems('compliment' => ['a']))
+        .to eq ['need at least 2 “compliment” values for the quotations’ wording',
+                'need at least 1 “quantity” value for the quotations’ wording']
     end
   end
 end
