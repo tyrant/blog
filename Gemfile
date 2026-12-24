@@ -51,7 +51,7 @@ end
 
 group :development do
   gem 'web-console', '>= 4.1.0'
-  gem 'rack-mini-profiler', '~> 3.0'
+  gem 'rack-mini-profiler', '~> 5.0', '>= 5.0.2'
   gem 'listen', '~> 3.8'
   # gem 'spring' # Not needed in Rails 8
   gem 'capistrano-rails', '~> 1.6'

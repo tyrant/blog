@@ -341,8 +341,8 @@ GEM
     raabro (1.4.0)
     racc (1.8.1)
     rack (3.2.9)
-    rack-mini-profiler (3.3.1)
-      rack (>= 1.2.0)
+    rack-mini-profiler (5.0.2)
+      rack (>= 2.1.0)
     rack-session (2.1.2)
       base64 (>= 0.1.0)
       rack (>= 3.0.0)
@@ -555,7 +555,7 @@ DEPENDENCIES
   pg (~> 1.5)
   propshaft
   puma (~> 7.2, >= 7.2.3)
-  rack-mini-profiler (~> 3.0)
+  rack-mini-profiler (~> 5.0, >= 5.0.2)
   rails (~> 8.0.5, >= 8.0.5.2)
   rails-i18n
   redis (>= 4.0.1)
