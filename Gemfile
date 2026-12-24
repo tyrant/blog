@@ -16,6 +16,9 @@ gem 'jbuilder', '~> 2.7'
 gem 'image_processing', '~> 2.0', '>= 2.0.3'
 gem 'ruby-vips' # image_processing 2 no longer installs it; Active Storage resizes with it
 gem 'bootsnap', '>= 1.16.0', require: false
+
+# Ruby 4.0.10 ships psych 5.3.1; 5.5.4 fixes GHSA-cc8r-2g8f-7gh9, GHSA-g66p-mmhj-j648 and GHSA-jq8v-72r3-49jr
+gem 'psych', '>= 5.5.4'
 gem 'view_component'
 gem 'matrix'
 gem 'turbo-rails'
