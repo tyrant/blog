@@ -151,17 +151,32 @@ class Comfy::Admin::QuotationsController < Comfy::Admin::Cms::BaseController
     @search     = params[:q].to_s.strip
     @sort       = SubstackQuotation::SORTS.key?(params[:sort]) ? params[:sort] : "position"
     @direction  = params[:dir] == "desc" ? "desc" : "asc"
+    @group      = params[:group] if SubstackQuotation::GROUPINGS.key?(params[:group])
     # Dragging only makes sense over the whole list in its manual order.
-    @reorderable = @search.empty? && @sort == "position" && @direction == "asc"
-    @quotations = comfy_paginate(SubstackQuotation.search(@search).includes(:substack_user).sorted_by(@sort, @direction),
+    @reorderable = @search.empty? && @group.nil? && @sort == "position" && @direction == "asc"
+    # Ordering author groups by author turns the groups themselves around.
+    group_direction = @group == @sort ? @direction : "asc"
+    @quotations = comfy_paginate(SubstackQuotation.search(@search).includes(:substack_user)
+                                                  .grouped_by(@group, group_direction).sorted_by(@sort, @direction),
                                  per_page: PER_PAGE)
+    @quotation_groups = quotation_groups if @group
     # Searched or reordered results show each quotation's place in the full manual order.
     @order_numbers = SubstackQuotation.by_position.pluck(:id).each_with_index.to_h { |id, index| [id, index + 1] } unless @reorderable
   end
 
-  # The search and order an edit, delete or redirect returns the list to.
+  # This page's quotations, one array per group, noting whether the first group began on an earlier page.
+  def quotation_groups
+    groups = @quotations.to_a.slice_when { |a, b| a.group_key != b.group_key }.to_a
+    if groups.any? && @quotations.offset_value.positive?
+      previous = @quotations.offset(@quotations.offset_value - 1).limit(1).to_a.first
+      @first_group_continued = previous.group_key == groups.first.first.group_key
+    end
+    groups
+  end
+
+  # The search, order and grouping an edit, delete or redirect returns the list to.
   def list_params
-    { q: params[:q].presence, sort: params[:sort].presence, dir: params[:dir].presence }.compact
+    { q: params[:q].presence, sort: params[:sort].presence, dir: params[:dir].presence, group: params[:group].presence }.compact
   end
   helper_method :list_params
 

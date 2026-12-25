@@ -9,7 +9,7 @@
     %p.text-muted= @search.present? ? "No quotations match." : "No quotations yet."
   - elsif filtered
     %p.text-muted.small
-      Numbers are each quotation's place in the manual order. Clear the search and ordering to drag and reorder.
+      Numbers are each quotation's place in the manual order. Clear the search, ordering and grouping to drag and reorder.
   - else
     %p.text-muted.small
       Drag the handle to reorder — this is the order the Reviews pages use. Dividers mark
@@ -51,53 +51,26 @@
     - unless filtered || @quotations.first_page?
       %div.quotation-drop-zone{ data: { drop_to: offset - 1 } }
         %span ↑ Previous page — drop here to make it page #{@quotations.current_page - 1}'s last
-    %ul.list-unstyled#quotation-sortable{ data: { reorder_url: (comfy_reorder_admin_quotations_path unless filtered), offset: offset,
-                                                  total: @quotations.total_count, reviews_page_size: @page_size } }
-      - @quotations.each_with_index do |q, i|
-        - number = filtered ? @order_numbers[q.id] : offset + i + 1
-        - reviews_break = "Reviews page #{number / @page_size + 1}" if !filtered && (number % @page_size).zero? && number < @quotations.total_count
-        %li.mb-3{ data: { id: q.id, reviews_break: reviews_break } }
-          .d-flex.align-items-start
-            - unless filtered
-              %span.dragger.text-muted.mr-2{ style: "cursor: move; padding-top: 0.2rem;", title: "Drag to reorder" }
-                %i.fas.fa-grip-vertical
-            %span.order-number.badge.badge-light.mr-2{ style: "padding-top: 0.35rem;" }= number
-            - if q.post_image_url.present?
-              = image_tag q.post_image_url, class: "mr-2 rounded", style: "height: 3rem; width: 3rem; object-fit: cover; object-position: center; flex-shrink: 0;"
-            .flex-grow-1
-              %blockquote.mb-1{ style: "font-style: italic;" }= "“#{q.quotation}”"
-              - unless q.share?
-                %span.badge.badge-secondary.mr-2{ title: "Left out of the random quotations on the site and on Posts, and of Quotation Notes" } Not shared
-              - if q.previewable?
-                %span.badge.badge-info.mr-2{ title: "Eligible for the widget above every Substack post" } Previewable
-              - q.topics.each do |topic|
-                %span.badge.badge-light.mr-1= SubstackQuotation::TOPICS[topic]
-              - unless q.on_substack?
-                %span.badge.badge-warning.mr-2{ title: "Listed on the Substack Reviews pages, but never picked for the quotations on synced posts or Quotation Notes" }= q.platform_name || "No platform"
-              %span.text-muted.small
-                By
-                = q.author_display_name || (q.on_substack? ? "commenter" : "a reader")
-                - if q.on_substack?
-                  = render "comfy/admin/substack_users/links", user: q.substack_user
-                - elsif q.author_url.present?
-                  = link_to "profile", q.author_url, target: "_blank", class: "ml-1"
-              %br
-              %span.text-muted.small
-                On
-                = q.post_url.present? ? link_to(q.post_title.presence || "the post", q.post_url, target: "_blank") : (q.post_title.presence || "—")
-                - if q.comment_url.present?
-                  ·
-                  = link_to(q.on_substack? ? "comment" : "response", q.comment_url, target: "_blank")
-              = render "comfy/admin/quotations/reposts", notes: q.notes
-              - if q.on_substack?
-                = render "comfy/admin/substack_blizzard/copy_and_record_form",
-                  entry: { "text" => q.quotation, "body_json" => Substack::Blizzard::QuotationNote.build(q) },
-                  categorization_id: nil, uid: nil, quotation_id: q.id, days: nil, page: nil, q: nil
-            .text-nowrap.ml-2
-              = link_to comfy_edit_admin_quotation_path(q, page: @quotations.current_page, **list_params), class: "text-secondary mr-2", title: "Edit" do
-                %i.fas.fa-pencil-alt
-              = link_to comfy_admin_quotation_path(q, page: @quotations.current_page, **list_params), method: :delete, data: { confirm: "Delete this quotation?" }, class: "text-danger", title: "Delete" do
-                %i.fas.fa-times
+    - if @quotation_groups
+      - @quotation_groups.each_with_index do |group, i|
+        - first = group.first
+        .quotation-group.mb-4
+          %h5.border-bottom.pb-2.mb-3
+            - if @group == "post" && first.group_label && first.post_url.present?
+              = link_to first.group_label, first.post_url, target: "_blank"
+            - else
+              = first.group_label || "No #{@group}"
+            %small.text-muted.ml-2= "#{pluralize(first.group_size, "quotation")}#{", continued" if i.zero? && @first_group_continued}"
+          %ul.list-unstyled
+            - group.each do |q|
+              = render "quotation", q: q, number: @order_numbers[q.id], draggable: false, reviews_break: nil
+    - else
+      %ul.list-unstyled#quotation-sortable{ data: { reorder_url: (comfy_reorder_admin_quotations_path unless filtered), offset: offset,
+                                                    total: @quotations.total_count, reviews_page_size: @page_size } }
+        - @quotations.each_with_index do |q, i|
+          - number = filtered ? @order_numbers[q.id] : offset + i + 1
+          - reviews_break = "Reviews page #{number / @page_size + 1}" if !filtered && (number % @page_size).zero? && number < @quotations.total_count
+          = render "quotation", q: q, number: number, draggable: !filtered, reviews_break: reviews_break
     - unless filtered || @quotations.last_page?
       %div.quotation-drop-zone{ data: { drop_to: offset + @quotations.limit_value } }
         %span ↓ Next page — drop here to make it page #{@quotations.current_page + 1}'s first

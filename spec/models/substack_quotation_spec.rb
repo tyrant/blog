@@ -225,6 +225,39 @@ RSpec.describe SubstackQuotation do
     end
   end
 
+  describe '.grouped_by' do
+    def quote(text, **attributes)
+      described_class.create!(quotation: text, comment_url: "https://x/comment/#{text}", **attributes)
+    end
+
+    def grouped(group, *direction)
+      described_class.grouped_by(group, *direction).sorted_by('position', 'desc')
+    end
+
+    let(:eva) { create :substack_user, name: 'Eva' }
+
+    before do
+      quote('a', substack_user: eva, post_id: 7, post_title: 'Zebras', post_url: 'https://x/p/z')
+      quote('b')
+      quote('c', substack_user: create(:substack_user, name: 'bob'), post_title: 'Apples', post_url: 'https://x/p/a')
+      quote('d', platform: 'medium', author_name: 'eva', post_id: 7, post_title: 'Zebras, renamed', post_url: 'https://y/p/z')
+    end
+
+    it { expect(grouped('author').map(&:quotation)).to eq %w[c d a b] }
+    it { expect(grouped('author', 'desc').map(&:quotation)).to eq %w[d a c b] }
+    it { expect(grouped('author').map(&:group_size)).to eq [1, 2, 2, 1] }
+    it { expect(grouped('author').to_a.last.group_label).to be_nil }
+    it { expect(grouped('post').map(&:quotation)).to eq %w[c d a b] }
+    it { expect(grouped('post').map(&:group_label)).to eq ['Apples', 'Zebras', 'Zebras', nil] }
+    it { expect(grouped('bogus').map(&:quotation)).to eq %w[d c b a] }
+    it { expect(described_class.search('eva').grouped_by('post').map(&:quotation)).to eq %w[a d] }
+
+    it 'heads an author with no name by their handle' do
+      quote('e', substack_user: create(:substack_user, name: nil, handle: 'aaron'))
+      expect(grouped('author').first.group_label).to eq '@aaron'
+    end
+  end
+
   describe '#order_index' do
     let!(:records) { Array.new(3) { |i| described_class.create!(quotation: "q#{i}", comment_url: "https://x/comment/#{i}") } }
 

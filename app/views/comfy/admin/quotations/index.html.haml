@@ -12,7 +12,7 @@
   = form_with url: (editing ? comfy_admin_quotation_path(@quotation) : comfy_admin_quotations_path), method: (editing ? :patch : :post) do
     -# The list to return to after saving; an in-place search updates them.
     = hidden_field_tag :page, @quotations.current_page, id: nil, data: { list_param: "page" }
-    - %i[q sort dir].each do |name|
+    - %i[q sort dir group].each do |name|
       = hidden_field_tag name, list_params[name], id: nil, data: { list_param: name }
     .form-row
       .form-group.col-sm-4
@@ -139,6 +139,9 @@
     %label.small.text-muted.mr-2{ for: "sort" } ordered by
     = select_tag :sort, options_for_select(SubstackQuotation::SORTS.invert, @sort), class: "form-control mr-2", data: { default: "position" }
     = select_tag :dir, options_for_select([%w[ascending asc], %w[descending desc]], @direction), class: "form-control mr-2", "aria-label": "Direction", data: { default: "asc" }
+    .d-inline-flex.align-items-center.text-nowrap
+      %label.small.text-muted.mr-2{ for: "group" } grouped by
+      = select_tag :group, options_for_select([["No grouping", ""], *SubstackQuotation::GROUPINGS.invert], @group.to_s), class: "form-control mr-2", data: { default: "" }
     = submit_tag "Search", name: nil, class: "btn btn-outline-secondary", data: { disable_with: false }
     = link_to "Clear", comfy_admin_quotations_path, class: "btn btn-link", hidden: @reorderable, data: { ajax_list_clear: true }
 

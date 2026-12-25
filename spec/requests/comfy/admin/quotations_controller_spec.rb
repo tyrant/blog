@@ -712,6 +712,61 @@ RSpec.describe 'Comfy::Admin::QuotationsController', type: :request do
     end
   end
 
+  describe 'grouping' do
+    let(:page) { Nokogiri::HTML(response.body) }
+    let(:headings) { page.css('.quotation-group h5').map { |heading| heading.text.squish } }
+
+    before do
+      bob = create :substack_user, name: 'Bob'
+      eva = create :substack_user, name: 'Eva'
+      22.times do |i|
+        SubstackQuotation.create!(quotation: "quote #{i + 1}", comment_url: "https://x/comment/#{i + 1}",
+                                  substack_user: i.zero? ? bob : eva, post_title: 'A Post', post_url: 'https://x/p/a')
+      end
+      SubstackQuotation.create!(quotation: 'stray', comment_url: 'https://x/comment/stray')
+    end
+
+    context 'by author' do
+      before { get comfy_admin_quotations_path(group: 'author'), headers: admin_headers }
+
+      it { expect(headings).to eq ['Bob 1 quotation', 'Eva 21 quotations'] }
+      it { expect(page.css('.quotation-group').map { |group| group.css('li[data-id]').size }).to eq [1, 19] }
+      it { expect(page.css('.dragger, .quotation-drop-zone')).to be_empty }
+      it { expect(page.at_css('select#group option[selected]')['value']).to eq 'author' }
+      it { expect(page.at_css('.quotation-group a[title="Edit"]')['href']).to include 'group=author' }
+    end
+
+    it 'marks a group carried over from the previous page' do
+      get comfy_admin_quotations_path(group: 'author', page: 2), headers: admin_headers
+      expect(headings).to eq ['Eva 21 quotations, continued', 'No author 1 quotation']
+    end
+
+    it 'turns the author groups around when ordered by author descending' do
+      get comfy_admin_quotations_path(group: 'author', sort: 'author', dir: 'desc'), headers: admin_headers
+      expect(headings).to eq ['Eva 21 quotations']
+    end
+
+    it 'links a post heading to the post' do
+      get comfy_admin_quotations_path(group: 'post'), headers: admin_headers
+      expect(page.at_css('.quotation-group h5 a')['href']).to eq 'https://x/p/a'
+    end
+
+    it 'groups search results' do
+      get comfy_admin_quotations_path(group: 'post', q: 'bob'), headers: admin_headers
+      expect(headings).to eq ['A Post 1 quotation']
+    end
+
+    it 'keeps the plain list for an unknown grouping' do
+      get comfy_admin_quotations_path(group: 'bogus'), headers: admin_headers
+      expect(page.css('#quotation-sortable li').size).to eq 20
+    end
+
+    it 'returns to the grouping after a delete' do
+      delete comfy_admin_quotation_path(SubstackQuotation.first, page: 1, group: 'author'), headers: admin_headers
+      expect(response).to redirect_to comfy_admin_quotations_path(page: 1, group: 'author')
+    end
+  end
+
   describe 'PATCH update_page_size' do
     it 'updates the configured reviews page size' do
       patch comfy_page_size_admin_quotations_path, params: { reviews_page_size: 12 }, headers: admin_headers

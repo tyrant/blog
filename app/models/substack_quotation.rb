@@ -83,6 +83,39 @@ class SubstackQuotation < ApplicationRecord
     sorted.by_position
   end
 
+  # The admin list's optional groupings, param => label.
+  GROUPINGS = { "author" => "Author", "post" => "Post" }.freeze
+
+  # What makes two quotations the same group, and the group's heading. The author is as
+  # author_display_name has it, else the handle. A post is its Substack id, else its link, else its
+  # title, so one renamed between quotations stays whole. Both are NULL when there's no author or post.
+  AUTHOR_LABEL_SQL = "COALESCE(NULLIF(substack_quotations.author_name, ''), NULLIF(substack_users.name, ''), " \
+                     "'@' || NULLIF(substack_users.handle, ''))"
+  GROUP_KEYS = {
+    "author" => "lower(#{AUTHOR_LABEL_SQL})",
+    "post"   => "COALESCE(substack_quotations.post_id::text, NULLIF(rtrim(substack_quotations.post_url, '/'), ''), " \
+                "lower(NULLIF(substack_quotations.post_title, '')))"
+  }.freeze
+  GROUP_LABELS = {
+    "author" => "MIN(#{AUTHOR_LABEL_SQL}) OVER (PARTITION BY #{GROUP_KEYS["author"]})",
+    "post"   => "COALESCE(MIN(NULLIF(substack_quotations.post_title, '')) OVER (PARTITION BY #{GROUP_KEYS["post"]}), " \
+                "MIN(NULLIF(substack_quotations.post_url, '')) OVER (PARTITION BY #{GROUP_KEYS["post"]}))"
+  }.freeze
+
+  # Keeps each group's quotations together, groups alphabetical and the one with no author or post
+  # last. Chain sorted_by after it to order the quotations within each group. Loads group_key,
+  # group_label and group_size (across every page) alongside each quotation.
+  def self.grouped_by(group, direction = "asc")
+    return all unless GROUPINGS.key?(group)
+
+    key, label = GROUP_KEYS[group], GROUP_LABELS[group]
+    dir = direction.to_s == "desc" ? "DESC" : "ASC"
+    left_joins(:substack_user)
+      .select("substack_quotations.*", "#{key} AS group_key", "#{label} AS group_label",
+              "COUNT(*) OVER (PARTITION BY #{key}) AS group_size")
+      .order(Arel.sql("lower(#{label}) #{dir} NULLS LAST"), Arel.sql("#{key} #{dir} NULLS LAST"))
+  end
+
   # Persist a manual Reviews-page order from the admin drag-to-reorder list —
   # `ordered_ids` is the quotation ids in their new top-to-bottom order.
   def self.reorder!(ordered_ids)
