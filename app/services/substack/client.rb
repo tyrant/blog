@@ -317,14 +317,35 @@ module Substack
 
     # Creates a publication nav-bar item. A linkUrl pointing at one of the
     # publication's own posts is resolved server-side to that post (link_url is
-    # then cleared and post_id set on the stored item).
-    def create_nav_item(link_title:, link_url:)
+    # then cleared and post_id set on the stored item). parent_id puts it in that
+    # group's dropdown. Returns the item.
+    def create_nav_item(link_title:, link_url:, parent_id: nil)
       req = Net::HTTP::Post.new(pub_uri("/api/v1/publication/navigation-bar-item"))
+      req.body = JSON.generate({ linkTitle: link_title, linkUrl: link_url, parentId: parent_id }.compact)
+      request(req)
+    end
+
+    # Creates a nav-bar group: an item with no link, whose sub-items drop down.
+    def create_nav_group(title:)
+      req = Net::HTTP::Post.new(pub_uri("/api/v1/publication/navigation-bar-item/group"))
+      req.body = JSON.generate(title: title)
+      request(req)
+    end
+
+    def update_nav_item(id, link_title:, link_url:)
+      req = Net::HTTP::Put.new(pub_uri("/api/v1/publication/navigation-bar-item/#{id}"))
       req.body = JSON.generate(linkTitle: link_title, linkUrl: link_url)
       request(req)
     end
 
-    # The publication's custom nav items. Substack server-renders these into the
+    def move_nav_item_to_group(id, group_id)
+      req = Net::HTTP::Put.new(pub_uri("/api/v1/publication/navigation-bar-item/#{id}/move-to-group"))
+      req.body = JSON.generate(groupId: group_id)
+      request(req)
+    end
+
+    # The publication's custom nav items, groups (is_group) and their sub-items
+    # (parent_id) all in one flat list. Substack server-renders these into the
     # homepage's preload JSON rather than exposing a read endpoint, so we fetch the
     # (public) homepage and parse them out. Raises (rather than returning []) when
     # the marker is missing or unparseable — a Cloudflare interstitial returns 200
@@ -341,8 +362,9 @@ module Substack
       request(Net::HTTP::Delete.new(pub_uri("/api/v1/publication/navigation-bar-item/#{id}")))
     end
 
-    # Reorders the whole custom nav: `ids` is the complete ordered list of nav-item
-    # ids (Substack sets each item's siblingRank from its position).
+    # Reorders the nav items under one parent: `ids` is the complete ordered list of
+    # a group's sub-items, or of the top-level items (Substack sets each item's
+    # siblingRank from its position).
     def reorder_nav_items(ids)
       req = Net::HTTP::Put.new(pub_uri("/api/v1/publication/navigation-bar-item/siblingRank"))
       req.body = JSON.generate(siblingRank: ids)
@@ -361,8 +383,9 @@ module Substack
       res.body.to_s
     end
 
-    # The navigationBarItems value is an escaped JSON string in the preload; slice
-    # out the bracket-balanced array and unescape it.
+    # The navigationBarItems value is JSON in the preload, which Substack has also
+    # served as an escaped string; slice out the bracket-balanced array and
+    # unescape it if need be.
     def extract_nav_array(html, key)
       start = html.index("[", key)
       raise Error, "nav array start not found" unless start
@@ -376,7 +399,12 @@ module Substack
       end
       raise Error, "nav array not bracket-balanced" unless finish
 
-      JSON.parse(html[start..finish].gsub('\\"', '"').gsub('\\\\') { '\\' })
+      array = html[start..finish]
+      begin
+        JSON.parse(array)
+      rescue JSON::ParserError
+        JSON.parse(array.gsub('\\"', '"').gsub('\\\\') { '\\' })
+      end
     rescue JSON::ParserError => e
       raise Error, "nav items unparseable: #{e.message}"
     end

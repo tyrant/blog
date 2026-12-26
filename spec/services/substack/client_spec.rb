@@ -340,6 +340,47 @@ RSpec.describe Substack::Client do
         client.create_nav_item(link_title: 'Reviews Page 2', link_url: 'https://pub.substack.com/p/reviews-page-2')
         expect(stub).to have_been_requested
       end
+
+      it 'posts the group to put it in' do
+        in_group = stub_request(:post, 'https://pub.substack.com/api/v1/publication/navigation-bar-item')
+                   .with(body: { 'linkTitle' => '2', 'linkUrl' => 'https://pub.substack.com/p/x', 'parentId' => 'group-1' })
+                   .to_return(status: 200, body: '{}')
+        client.create_nav_item(link_title: '2', link_url: 'https://pub.substack.com/p/x', parent_id: 'group-1')
+        expect(in_group).to have_been_requested
+      end
+    end
+
+    describe '#create_nav_group' do
+      before do
+        stub_request(:post, 'https://pub.substack.com/api/v1/publication/navigation-bar-item/group')
+          .with(body: { 'title' => 'Reviews' }).to_return(status: 200, body: { 'id' => 'group-1' }.to_json)
+      end
+
+      it { expect(client.create_nav_group(title: 'Reviews')).to eq({ 'id' => 'group-1' }) }
+    end
+
+    describe '#update_nav_item' do
+      let!(:stub) do
+        stub_request(:put, 'https://pub.substack.com/api/v1/publication/navigation-bar-item/nav-1')
+          .with(body: { 'linkTitle' => '...3', 'linkUrl' => 'https://pub.substack.com/p/x' }).to_return(status: 200, body: '{}')
+      end
+
+      it 'PUTs the title and link' do
+        client.update_nav_item('nav-1', link_title: '...3', link_url: 'https://pub.substack.com/p/x')
+        expect(stub).to have_been_requested
+      end
+    end
+
+    describe '#move_nav_item_to_group' do
+      let!(:stub) do
+        stub_request(:put, 'https://pub.substack.com/api/v1/publication/navigation-bar-item/nav-1/move-to-group')
+          .with(body: { 'groupId' => 'group-1' }).to_return(status: 200, body: '{}')
+      end
+
+      it 'PUTs the group id' do
+        client.move_nav_item_to_group('nav-1', 'group-1')
+        expect(stub).to have_been_requested
+      end
     end
 
     describe '#navigation_bar_items' do
@@ -354,6 +395,13 @@ RSpec.describe Substack::Client do
 
       it 'parses the nav items out of the homepage preload' do
         expect(client.navigation_bar_items.map { |i| i['post_id'] }).to eq [111, 222]
+      end
+
+      it 'parses them unescaped too, quotes in titles and all' do
+        items.first['link_title'] = 'The "Reviews"'
+        stub_request(:get, 'https://pub.substack.com/')
+          .to_return(status: 200, body: %(<script type="application/json">{"navigationBarItems":#{items.to_json}}</script>))
+        expect(client.navigation_bar_items).to eq items
       end
 
       it 'raises when the page has no nav block (e.g. a Cloudflare interstitial)' do

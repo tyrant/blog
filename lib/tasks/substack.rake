@@ -187,7 +187,7 @@ namespace :substack do
     puts "Reviews page sync done."
   end
 
-  desc "Sync the Substack nav bar: ensure a 'Reviews Page N' item per Reviews page (additive). Run locally if the prod IP is Cloudflare-blocked."
+  desc "Sync the Reviews dropdown in the Substack nav bar with the Reviews pages. Run on prod: a database with fewer pages would remove the rest."
   task sync_nav: :environment do
     created = Substack::NavSyncer.execute
     puts "Nav sync done — created #{created.size} item(s) for post ids #{created.inspect}."
