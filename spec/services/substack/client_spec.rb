@@ -391,7 +391,7 @@ RSpec.describe Substack::Client do
       # Mirror how Substack embeds the array — an escaped JSON string in the preload.
       let(:html) { %(<html><script>var x={\\"navigationBarItems\\":#{items.to_json.gsub('"') { '\\"' }}};</script></html>) }
 
-      before { stub_request(:get, 'https://pub.substack.com/').to_return(status: 200, body: html) }
+      before { stub_request(:get, 'https://pub.substack.com/publish/settings').to_return(status: 200, body: html) }
 
       it 'parses the nav items out of the homepage preload' do
         expect(client.navigation_bar_items.map { |i| i['post_id'] }).to eq [111, 222]
@@ -399,13 +399,24 @@ RSpec.describe Substack::Client do
 
       it 'parses them unescaped too, quotes in titles and all' do
         items.first['link_title'] = 'The "Reviews"'
-        stub_request(:get, 'https://pub.substack.com/')
+        stub_request(:get, 'https://pub.substack.com/publish/settings')
           .to_return(status: 200, body: %(<script type="application/json">{"navigationBarItems":#{items.to_json}}</script>))
         expect(client.navigation_bar_items).to eq items
       end
 
+      it 'reads as the signed-in author, since the public homepage is cached' do
+        client.navigation_bar_items
+        expect(WebMock).to have_requested(:get, 'https://pub.substack.com/publish/settings')
+          .with(headers: { 'Cookie' => /\Asubstack\.sid=.+/ })
+      end
+
+      it 'raises when the session has lapsed' do
+        stub_request(:get, 'https://pub.substack.com/publish/settings').to_return(status: 302, headers: { 'Location' => 'https://substack.com/sign-in' })
+        expect { client.navigation_bar_items }.to raise_error(Substack::Client::Error, /302/)
+      end
+
       it 'raises when the page has no nav block (e.g. a Cloudflare interstitial)' do
-        stub_request(:get, 'https://pub.substack.com/').to_return(status: 200, body: '<html>just a challenge page</html>')
+        stub_request(:get, 'https://pub.substack.com/publish/settings').to_return(status: 200, body: '<html>just a challenge page</html>')
         expect { client.navigation_bar_items }.to raise_error(Substack::Client::Error, /not found/)
       end
     end

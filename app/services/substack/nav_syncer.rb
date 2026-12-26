@@ -7,12 +7,13 @@
 # sub-items. Up to SHOW_ALL_MAX pages get a sub-item each; beyond that only the
 # first and last EDGE_COUNT do, with ellipses bridging the gap:
 # "Reviews Page 1", "2", "3...", "...18", "19", "20".
-# Reads the current nav (from the homepage preload) and matches items to pages by
+# Reads the current nav (from the settings page preload) and matches items to pages by
 # post_id (a page's draft id is its post id once published), then:
 #   - creates the dropdown if there isn't one,
 #   - creates a sub-item for any page missing one, moves in any left outside the
 #     dropdown, and retitles any whose place in the list has changed,
-#   - prunes stale Reviews items (no longer a current page, or a page now elided),
+#   - prunes stale Reviews items (no longer a current page, or a page now elided)
+#     and any repeats of a page in the dropdown,
 #   - puts the sub-items in reviews_page_ids order.
 # Only ever touches Reviews items: other nav items stay as they are, and any
 # others put in the dropdown stay ahead of the pages. The dropdown itself can be
@@ -43,7 +44,7 @@ module Substack
       shown = shown_indexes(page_ids.size)
       created = []
       sub_item_ids = shown.map do |index|
-        current = item_for(page_ids[index], items, group_id)
+        current = item_for(page_ids[index], page_url(index), items, group_id)
         next bring_up_to_date(current, index, page_ids.size, group_id) if current
 
         created << page_ids[index]
@@ -51,7 +52,7 @@ module Substack
                                 parent_id: group_id).fetch("id")
       end
 
-      stale = prune_stale(items, page_ids, shown)
+      stale = prune_stale(items, page_ids, shown) + prune_repeats(items, shown, page_ids, group_id, sub_item_ids)
       reorder(items - stale, group_id, sub_item_ids)
       created
     end
@@ -76,8 +77,8 @@ module Substack
     end
 
     # A page's nav item, the one in the dropdown if it has another elsewhere.
-    def item_for(page_id, items, group_id)
-      matches = items.select { |item| post_id(item) == page_id }
+    def item_for(page_id, url, items, group_id)
+      matches = items.select { |item| links_to?(item, page_id, url) }
       matches.find { |item| item["parent_id"] == group_id } || matches.first
     end
 
@@ -116,6 +117,16 @@ module Substack
       stale.each { |item| @client.delete_nav_item(item["id"]) }
     end
 
+    # Delete a page's extra items in the dropdown, keeping the one in use. Any the
+    # author has put elsewhere in the nav are theirs to keep.
+    def prune_repeats(items, shown, page_ids, group_id, sub_item_ids)
+      repeats = items.select do |item|
+        item["parent_id"] == group_id && sub_item_ids.exclude?(item["id"]) &&
+          shown.any? { |index| links_to?(item, page_ids[index], page_url(index)) }
+      end
+      repeats.each { |item| @client.delete_nav_item(item["id"]) }
+    end
+
     # Put the dropdown's pages in order, after anything else in it. Substack ranks
     # the items under one parent at a time, so only the dropdown's own are sent.
     # No-op when already in order.
@@ -123,6 +134,11 @@ module Substack
       current = items.select { |item| item["parent_id"] == group_id }.sort_by { |item| item["sibling_rank"].to_i }.pluck("id")
       desired = (current - sub_item_ids) + sub_item_ids
       @client.reorder_nav_items(desired) if desired.size > 1 && desired != current
+    end
+
+    # By post, or by plain link when Substack hasn't matched the link to a post.
+    def links_to?(item, page_id, url)
+      post_id(item) ? post_id(item) == page_id : item["link_url"] == url
     end
 
     def post_id(item)

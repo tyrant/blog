@@ -345,15 +345,18 @@ module Substack
     end
 
     # The publication's custom nav items, groups (is_group) and their sub-items
-    # (parent_id) all in one flat list. Substack server-renders these into the
-    # homepage's preload JSON rather than exposing a read endpoint, so we fetch the
-    # (public) homepage and parse them out. Raises (rather than returning []) when
-    # the marker is missing or unparseable — a Cloudflare interstitial returns 200
-    # with no marker, and a silent [] would make callers recreate every item.
+    # (parent_id) all in one flat list. Substack server-renders these into a page's
+    # preload JSON rather than exposing a read endpoint, so we fetch the signed-in
+    # settings page, which its own nav editor starts from, and parse them out. The
+    # public homepage has them too, but from a cache: read just after a change it
+    # lacks the new item, which callers would then create again. Raises (rather than
+    # returning []) when the marker is missing or unparseable — a Cloudflare
+    # interstitial returns 200 with no marker, and a silent [] would make callers
+    # recreate every item.
     def navigation_bar_items
-      html = get_html(pub_uri("/"))
+      html = get_html(pub_uri("/publish/settings"))
       key = html.index("navigationBarItems")
-      raise Error, "nav items not found in homepage (blocked or markup changed?)" unless key
+      raise Error, "nav items not found in settings page (blocked or markup changed?)" unless key
 
       extract_nav_array(html, key)
     end
@@ -373,14 +376,19 @@ module Substack
 
     private
 
+    # A page as the signed-in author sees it. A lapsed session is redirected to
+    # sign in, which raises.
     def get_html(uri)
+      raise AuthError, "No Substack session cookie configured" if @session_cookie.blank?
+
       req = Net::HTTP::Get.new(uri)
+      req["Cookie"] = "substack.sid=#{@session_cookie}"
       req["User-Agent"] = USER_AGENT
       res = Net::HTTP.start(uri.host, uri.port, use_ssl: true,
                             open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT) { |http| http.request(req) }
-      raise Error, "Substack homepage #{res.code}" unless res.code.to_i.between?(200, 299)
+      raise Error, "Substack #{uri.path} #{res.code}" unless res.code.to_i.between?(200, 299)
 
-      res.body.to_s
+      res.body.to_s.dup.force_encoding(Encoding::UTF_8)
     end
 
     # The navigationBarItems value is JSON in the preload, which Substack has also

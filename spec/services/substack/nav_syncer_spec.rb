@@ -155,6 +155,27 @@ RSpec.describe Substack::NavSyncer do
     end
   end
 
+  describe 'repeats of a page' do
+    it 'keeps one in the dropdown' do
+      nav(group, item('dup', 333, title: '3', rank: 0), item('dup2', 333, title: '3', rank: 0), page_one, page_two, page_three)
+      sync
+      expect(client).to have_received(:delete_nav_item).twice
+      expect(client).to have_received(:reorder_nav_items).with(%w[a b dup])
+    end
+
+    it 'leaves one outside the dropdown alone' do
+      nav(group, item('mine', 111, title: 'Praise', parent: nil), page_one, page_two, page_three)
+      sync
+      writes.each { |write| expect(client).to_not have_received(write) }
+    end
+  end
+
+  it 'knows a page by its link when Substack has no post for it' do
+    nav(group, page_one, page_two, item('c', nil, title: '3', rank: 2).merge('link_url' => url('reviews-page-3')))
+    sync
+    writes.each { |write| expect(client).to_not have_received(write) }
+  end
+
   describe 'reordering' do
     it 'puts the pages in order, after anything else in the dropdown, leaving the top level out' do
       nav(item('shop', 555, title: 'Merch', slug: 'merch', parent: nil), group,
