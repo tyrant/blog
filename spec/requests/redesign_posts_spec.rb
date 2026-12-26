@@ -43,6 +43,33 @@ RSpec.describe 'Post pages in the redesign preview', type: :request do
     end
   end
 
+  context 'with reviews of the post' do
+    let(:section) { Nokogiri::HTML(response.body).at_css('.rd-comments') }
+
+    before do
+      about = { platform: 'substack', comment_url: 'https://x/comment/1', post_url: 'https://mikeyclarke.substack.com/p/lemonade' }
+      SubstackQuotation.create!(quotation: 'Tart!', topics: %w[advice], **about)
+      SubstackQuotation.create!(quotation: 'Zesty!', **about)
+      SubstackQuotation.create!(quotation: 'Another post entirely.', platform: 'none', topics: %w[advice])
+      get path
+    end
+
+    it { expect(section.css('blockquote').map { |quote| quote.text.squish }).to eq ['Tart!', 'Zesty!'] }
+    it { expect(section.text).to include 'Comment on Substack' }
+    it { expect(section.text).to_not include 'Nobody’s been quoted' }
+
+    it 'links only a review with a page of its own to it' do
+      expect(section.css('.rd-reviews__link').map { |link| link['href'] }).to eq ["/reviews/#{SubstackQuotation.by_position.first.id}"]
+    end
+  end
+
+  context 'without reviews of the post' do
+    before { get path }
+
+    it { expect(response.body).to include 'Nobody’s been quoted on this one yet' }
+    it { expect(response.body).to_not include 'Comments on this site are on the way' }
+  end
+
   context 'as the admin' do
     before do
       admin_headers

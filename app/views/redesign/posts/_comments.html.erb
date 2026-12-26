@@ -1,14 +1,21 @@
+<%# What readers have said about the post, and where to add to it. %>
 <% copies = post_copies(post) %>
-<% if copies.any? %>
+<% if reviews.any? || copies.any? %>
   <section class="rd-section" aria-labelledby="comments-heading">
     <div class="rd-wrap rd-comments">
-      <h2 id="comments-heading" class="rd-sec rd-sec--plain">Comments</h2>
-      <p>For now the conversation happens where each copy of this post lives. Comments on this site are on the way.</p>
-      <ul class="rd-comments__links">
-        <% copies.each do |platform, url| %>
-          <li><%= link_to "Comment on #{platform} ↗", url, class: "rd-btn rd-btn--ghost", target: "_blank", rel: "noopener" %></li>
-        <% end %>
-      </ul>
+      <h2 id="comments-heading" class="rd-sec rd-sec--plain">What readers said</h2>
+      <% if reviews.any? %>
+        <%= render "reviews/list", quotations: reviews %>
+      <% else %>
+        <p>Nobody’s been quoted on this one yet. Tell Mikey what you thought:</p>
+      <% end %>
+      <% if copies.any? %>
+        <ul class="rd-comments__links">
+          <% copies.each do |platform, url| %>
+            <li><%= link_to "Comment on #{platform} ↗", url, class: "rd-btn rd-btn--ghost", target: "_blank", rel: "noopener" %></li>
+          <% end %>
+        </ul>
+      <% end %>
     </div>
   </section>
 <% end %>

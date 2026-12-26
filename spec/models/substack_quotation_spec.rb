@@ -258,6 +258,51 @@ RSpec.describe SubstackQuotation do
     end
   end
 
+  describe '.about_post' do
+    subject(:texts) { described_class.about_post(post).map(&:quotation) }
+
+    let(:site) { create :site }
+    let(:post) { create :post, site: site, layout: create(:layout, site: site) }
+
+    def quote(text, **attributes)
+      described_class.create!(quotation: text, comment_url: "https://x/comment/#{text}", **attributes)
+    end
+
+    before do
+      create :categorization, category: create(:category, label: 'Substack', site: site), categorized: post,
+                              url: 'https://mikeyclarke.substack.com/p/lemonade', data: { id: 7 }
+      create :categorization, category: create(:category, label: 'Medium', site: site), categorized: post,
+                              url: 'https://mikey-clarke.medium.com/lemonade'
+    end
+
+    it 'matches the Substack id, even under an old link' do
+      quote('a', post_id: 7, post_url: 'https://mikeyclarke.substack.com/p/old-name')
+      expect(texts).to eq ['a']
+    end
+
+    it 'matches a link to a copy, whatever its query or trailing slash' do
+      quote('a', post_url: 'https://mikeyclarke.substack.com/p/lemonade/?utm_source=x')
+      quote('b', platform: 'medium', post_url: 'https://mikey-clarke.medium.com/lemonade#top')
+      expect(texts).to eq %w[a b]
+    end
+
+    it 'matches a link to the post on this site' do
+      quote('a', platform: 'none', post_url: "https:#{post.url}")
+      expect(texts).to eq ['a']
+    end
+
+    it 'leaves out other posts, and quotations about none' do
+      quote('a', post_id: 8, post_url: 'https://mikeyclarke.substack.com/p/lemonade-again')
+      quote('b')
+      expect(texts).to be_empty
+    end
+
+    it 'leaves out Mikey himself' do
+      quote('a', post_id: 7, substack_user: create(:substack_user, handle: SiteLinks::SUBSTACK_HANDLE))
+      expect(texts).to be_empty
+    end
+  end
+
   describe '#order_index' do
     let!(:records) { Array.new(3) { |i| described_class.create!(quotation: "q#{i}", comment_url: "https://x/comment/#{i}") } }
 

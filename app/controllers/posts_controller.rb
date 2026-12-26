@@ -58,6 +58,7 @@ class PostsController < Comfy::Blog::PostsController
     @older = @cms_post.prev(nsfw: show_nsfw)
     @newer = @cms_post.nek(nsfw: show_nsfw)
     @quotations = SubstackQuotation.for_carousel(QUOTATIONS)
+    @post_reviews = SubstackQuotation.about_post(@cms_post).to_a
     @wide_bg = true
     render "redesign/posts/show", layout: app_layout
 

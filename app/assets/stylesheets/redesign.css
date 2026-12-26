@@ -862,7 +862,8 @@ html.redesign .rd-qband .rd-avatar { border-color: currentColor; }
 html.redesign .rd-qband .rd-quotes__nav .rd-icon { border-color: currentColor; color: inherit; }
 
 html.redesign .rd-comments > * { max-inline-size: 44rem; }
-html.redesign .rd-comments p { color: var(--rd-muted); }
+html.redesign .rd-comments > p { color: var(--rd-muted); }
+html.redesign .rd-comments .rd-reviews { columns: auto; }
 html.redesign .rd-comments__links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
 
 @media (max-width: 64rem) {

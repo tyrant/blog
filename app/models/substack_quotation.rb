@@ -218,6 +218,22 @@ class SubstackQuotation < ApplicationRecord
       .where("rtrim(regexp_replace(substack_quotations.post_url, '^https?://[^/]+', ''), '/') = :path", path: part.path.chomp("/"))
   end
 
+  # A link without its scheme, query, fragment or trailing slash, for comparing.
+  BARE_POST_URL_SQL = "rtrim(regexp_replace(substack_quotations.post_url, '^https?:|[?#].*$', '', 'g'), '/')"
+
+  # Quotations about one blog post, bar any by Mikey himself: those with its Substack
+  # copy's id, or a link to the post here or to any of its copies.
+  def self.about_post(post)
+    copies = post.categorizations.includes(:category).to_a
+    substack_ids = copies.select { it.category.label == "Substack" }.filter_map { it.data["id"].presence&.to_i }
+    links = [post.url, *copies.map(&:url)].compact_blank.map { it.sub(/\Ahttps?:/, "").sub(/[?#].*/, "").chomp("/") }
+
+    where(post_id: substack_ids).or(where("#{BARE_POST_URL_SQL} IN (:links)", links: links))
+      .left_joins(:substack_user)
+      .where("substack_users.handle IS DISTINCT FROM ?", SiteLinks::SUBSTACK_HANDLE)
+      .includes(:substack_user).by_position
+  end
+
   # Fill post + author metadata from the comment's Substack data. Invoked by the
   # admin form on create — the user supplies only the comment URL and the blurb.
   def populate_from_substack!(client: nil)
