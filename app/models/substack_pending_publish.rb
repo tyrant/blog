@@ -2,10 +2,9 @@
 
 # A Substack post whose draft the syncers have edited, waiting on a manual
 # publish. The syncers never publish anything themselves: they write the draft
-# and record it here, the author makes any hand edits (e.g. turning @handles
-# into mentions) and clicks Update in Substack's editor (with its 2FA), and
-# reconcile! clears the entry once Substack shows that Update happened (or it's
-# dismissed by hand).
+# and record it here, the author makes any hand edits and clicks Update in
+# Substack's editor (with its 2FA), and reconcile! clears the entry once
+# Substack shows that Update happened (or it's dismissed by hand).
 class SubstackPendingPublish < ApplicationRecord
   scope :oldest_first, -> { order(:created_at) }
 

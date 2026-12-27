@@ -6,7 +6,7 @@ module Substack
   # *is* the quote, but Substack's mobile CSS hides that caption — kept only for
   # the rich preview) or, without a snapshot, an h4 heading linking the post; a
   # blockquote holding only the italic quote; a "🔗 — <Blizzard-worded thanks to
-  # @handle>" signature line, its 🔗 linking the review on its Reviews page;
+  # the author>" signature line, its 🔗 linking the review on its Reviews page;
   # then (spacer: true) a centred h5 "." spacer. Older drafts carry earlier
   # shapes — card + attributed blockquote (± spacer), or heading + blockquote +
   # "." — which are still detected. The template's syncQuotations
@@ -32,13 +32,10 @@ module Substack
 
     # A Reviews-page unit: an h4 "#N" numbering the review, the post-embed card
     # (or post-title heading fallback), a blockquote holding only the quote, the
-    # signature as its own paragraph beneath it, then an empty h6 spacer. Unlike
-    # #unit (the post footer's shape, which rotation/capture detect), the
-    # attribution sits outside the blockquote, and names the author with a real
-    # Substack mention where it can.
+    # signature as its own paragraph beneath it, then an empty h6 spacer.
     def review_unit(quotation, number:)
       [review_number(number), card(quotation) || heading(quotation), quote_only_blockquote(quotation),
-       review_signature(quotation, author_node: mention(quotation) || review_author(quotation)), review_spacer].compact
+       review_signature(quotation), review_spacer].compact
     end
 
     # "#12": the review's 1-based place across all the Reviews pages (the same
@@ -71,13 +68,12 @@ module Substack
     # "🔗 — Bags of thanks to the *Most* Gnarly @eva, she's ***cracking***, do
     # check her out…": the 🔗 links href (on the Reviews pages, the original
     # comment; in post footers, the review on its Reviews page); the rest is
-    # the Blizzard notes' attribution wording, in post marks, naming the
-    # author by author_node (plain @handle unless the caller passes a mention).
-    def review_signature(quotation, href: quotation.comment_url, author_node: review_author(quotation))
+    # the Blizzard notes' attribution wording, in post marks.
+    def review_signature(quotation, href: quotation.comment_url)
       nodes = []
       nodes << text("🔗", href: href) if href.present?
       nodes << text(" — ")
-      nodes.concat(Blizzard::QuotationNote.attribution_nodes(quotation, bold: "strong", italic: "em", author_node: author_node))
+      nodes.concat(Blizzard::QuotationNote.attribution_nodes(quotation, bold: "strong", italic: "em", author_node: review_author(quotation)))
 
       { "type" => "paragraph", "attrs" => { "textAlign" => "left" }, "content" => nodes }
     end
@@ -106,14 +102,15 @@ module Substack
       }
     end
 
-    # Post footers and the top-of-post callout name each author as plain
-    # "@handle" text, unlinked: before publishing, the author clicks each one
-    # in the Substack editor to turn it into a mention, which also notifies
-    # that user. (Reviews pages use #mention instead, and fall back to this
-    # only for an author with no Substack user id.) An author without a handle
-    # (not on Substack, say) is named as the site names them, linked to their
-    # page if there is one, or else thanked as "the Most … reader".
+    # The author wherever a review is shown (Reviews pages, post footers, the
+    # top-of-post callout): a Substack mention where possible, or plain "@handle"
+    # text for one with no Substack user id. An author without a handle (not on
+    # Substack, say) is named as the site names them, linked to their page if
+    # there is one, or else thanked as "the Most … reader".
     def review_author(quotation)
+      author_mention = mention(quotation)
+      return author_mention if author_mention
+
       handle = quotation.substack_user&.handle
       return text("@#{handle}") if handle.present?
 
@@ -211,8 +208,7 @@ module Substack
     # The single top-of-post aside: Substack's native Callout Block holding a
     # one-line quote + 🔗 + attribution (same shape HtmlToProseMirror emits for
     # <p class="callout-block">). As in the post footer, the 🔗 links the review
-    # on its Reviews page and the author is plain "@handle" text, made into a
-    # mention by hand.
+    # on its Reviews page and the author is a Substack mention.
     def callout(quotation)
       {
         "type" => "calloutBlock",

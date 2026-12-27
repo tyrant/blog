@@ -89,13 +89,20 @@ RSpec.describe Substack::QuotationBlock do
     describe 'the signature line' do
       let(:signature) { unit[2]['content'] }
 
-      it 'reads "🔗 — <Blizzard-style thanks to @handle>"' do
-        expect(signature.map { |n| n['text'] }.join)
+      it 'reads "🔗 — <Blizzard-style thanks to the author>"' do
+        expect(signature.map { |n| n['text'] || "@#{n.dig('attrs', 'name').downcase}" }.join)
           .to match(/\A🔗 — Bags of thanks to the Most \w+ @eva, they're \w+, do check 'em out/)
       end
 
-      it 'leaves the @handle unlinked, for a mention to be made by hand' do
-        expect(signature.find { |n| n['text'] == '@eva' }).to eq('type' => 'text', 'text' => '@eva')
+      it 'names the author with a real Substack mention when they have a Substack user id' do
+        eva = create(:substack_user, name: 'Eva', handle: 'eva', user_id: 69847396)
+        nodes = described_class.unit(quote(substack_user: eva, post_embed: embed))[2]['content']
+        expect(nodes).to include(a_hash_including('type' => 'substack_mentions', 'attrs' => a_hash_including('id' => 69847396, 'name' => 'Eva')))
+      end
+
+      it 'falls back to plain @handle text for an author with no Substack user id' do
+        nodes = described_class.unit(quote(substack_user: create(:substack_user, name: 'Eva', handle: 'eva', user_id: nil)))[2]['content']
+        expect(nodes).to include('type' => 'text', 'text' => '@eva')
       end
 
       it "links the 🔗 to the review's spot on its Reviews page" do
@@ -220,10 +227,18 @@ RSpec.describe Substack::QuotationBlock do
   end
 
   describe '.review_author' do
-    it { expect(described_class.review_author(quote)).to eq('type' => 'text', 'text' => '@eva') }
+    it 'is a Substack mention for an author with a Substack user id' do
+      node = described_class.review_author(quote(substack_user: create(:substack_user, name: 'Eva', handle: 'eva', user_id: 69847396)))
+      expect(node).to match a_hash_including('type' => 'substack_mentions', 'attrs' => a_hash_including('id' => 69847396))
+    end
 
-    it 'falls back to the plain name when there is no handle' do
-      node = described_class.review_author(quote(substack_user: create(:substack_user, name: 'Eva', handle: nil)))
+    it 'falls back to plain @handle text with no Substack user id' do
+      node = described_class.review_author(quote(substack_user: create(:substack_user, name: 'Eva', handle: 'eva', user_id: nil)))
+      expect(node).to eq('type' => 'text', 'text' => '@eva')
+    end
+
+    it 'falls back to the plain name with neither user id nor handle' do
+      node = described_class.review_author(quote(substack_user: create(:substack_user, name: 'Eva', handle: nil, user_id: nil)))
       expect(node).to eq('type' => 'text', 'text' => 'Eva')
     end
 
@@ -298,13 +313,20 @@ RSpec.describe Substack::QuotationBlock do
       expect(callout['content'].map { |b| b['type'] }).to eq %w[paragraph]
     end
 
-    it 'carries the italic quote, 🔗 and @handle on that one line' do
-      expect(nodes.map { |n| n['text'] }).to eq ['“a blurb”', ' ', '🔗', ' — ', '@eva']
+    it 'carries the italic quote, 🔗 and author on that one line' do
+      expect(nodes.map { |n| n['text'] || n.dig('attrs', 'name') }).to eq ['“a blurb”', ' ', '🔗', ' — ', 'Eva']
       expect(nodes[0]['marks'].map { |m| m['type'] }).to include 'em'
     end
 
-    it 'leaves the @handle unlinked, for a mention to be made by hand' do
-      expect(nodes.last).to eq('type' => 'text', 'text' => '@eva')
+    it 'names the author with a real Substack mention when they have a Substack user id' do
+      eva = create(:substack_user, name: 'Eva', handle: 'eva', user_id: 69847396)
+      author_node = described_class.callout(quote(substack_user: eva))['content'][0]['content'].last
+      expect(author_node).to match a_hash_including('type' => 'substack_mentions', 'attrs' => a_hash_including('id' => 69847396, 'name' => 'Eva'))
+    end
+
+    it 'falls back to plain @handle text for an author with no Substack user id' do
+      author_node = described_class.callout(quote(substack_user: create(:substack_user, name: 'Eva', handle: 'eva', user_id: nil)))['content'][0]['content'].last
+      expect(author_node).to eq('type' => 'text', 'text' => '@eva')
     end
 
     it "links the 🔗 to the review's spot on its Reviews page" do
@@ -334,6 +356,11 @@ RSpec.describe Substack::QuotationBlock do
       [true, false].each do |spacer|
         expect(described_class.triplet_at?(described_class.unit(quote(post_embed: { 'size' => 'sm' }), spacer: spacer), 0)).to be true
       end
+    end
+
+    it 'matches a footer unit naming its author with a mention' do
+      eva = create(:substack_user, name: 'Eva', handle: 'eva', user_id: 69847396)
+      expect(described_class.triplet_at?(described_class.unit(quote(substack_user: eva)), 0)).to be true
     end
 
     it 'matches an earlier card/attributed-blockquote/spacer unit' do
