@@ -135,6 +135,7 @@ Rails.application.routes.draw do
       get  "admin/subscription-cleanup",         to: "substack_subscriptions#index",   as: :admin_substack_subscriptions
       post "admin/subscription-cleanup/import",  to: "substack_subscriptions#import",  as: :import_admin_substack_subscriptions
       post "admin/subscription-cleanup/recheck", to: "substack_subscriptions#recheck", as: :recheck_admin_substack_subscriptions
+      post "admin/subscription-cleanup/subscribe-back", to: "substack_subscriptions#subscribe_back", as: :subscribe_back_admin_substack_subscriptions
       post "admin/subscription-cleanup/:id/unsubscribe", to: "substack_subscriptions#unsubscribe", as: :unsubscribe_admin_substack_subscription
       get  "admin/substack-favourites",                   to: "substack_favourites#index",   as: :admin_substack_favourites
       post "admin/substack-favourites",                   to: "substack_favourites#create",  as: :create_admin_substack_favourite

@@ -18,6 +18,8 @@ class Comfy::Admin::SubstackSubscriptionsController < Comfy::Admin::Cms::BaseCon
       errors:     SubstackSubscription.errored.count
     }
     @progress = JobProgress.find_by(key: CHECK_PROGRESS_KEY, status: "running")
+    @config = SubstackSyncConfig.instance
+    @subscribe_backs = SubstackSubscribeBack.recent.limit(20)
   end
 
   def import
@@ -33,6 +35,14 @@ class Comfy::Admin::SubstackSubscriptionsController < Comfy::Admin::Cms::BaseCon
 
     CheckSubstackSubscriptionsJob.perform_later(recheck: true)
     flash[:success] = "Re-checking every subscription in the background (about a second each)."
+    redirect_to action: :index
+  end
+
+  def subscribe_back
+    on = params[:on] == "1"
+    SubstackSyncConfig.instance.switch_subscribe_back!(on)
+    SubstackSubscribeBackJob.perform_later if on
+    flash[:success] = on ? "Subscribing back is on, for anyone who subscribes from now." : "Subscribing back is off."
     redirect_to action: :index
   end
 

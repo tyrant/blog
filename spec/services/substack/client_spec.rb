@@ -180,6 +180,28 @@ RSpec.describe Substack::Client do
     end
   end
 
+  describe '#subscribe' do
+    it 'POSTs the publication id to the bulk signup' do
+      stub = stub_request(:post, 'https://substack.com/api/v1/bulk_signup')
+        .with(body: { publications: [7001], source: 'reader2-inbox' }.to_json).to_return(status: 200, body: '{}')
+      client.subscribe(7001)
+      expect(stub).to have_been_requested
+    end
+  end
+
+  describe '#activity_page' do
+    it 'reads the newest notifications' do
+      stub_request(:get, 'https://substack.com/api/v1/activity-feed-web?filter=all').to_return(status: 200, body: { more: false }.to_json)
+      expect(client.activity_page).to eq('more' => false)
+    end
+
+    it 'reads on from a given time' do
+      stub_request(:get, 'https://substack.com/api/v1/activity-feed-web?filter=all&after=2026-12-29T03:02:33.069Z')
+        .to_return(status: 200, body: { more: true }.to_json)
+      expect(client.activity_page(Time.iso8601('2026-12-29T03:02:33.069Z'))).to eq('more' => true)
+    end
+  end
+
   describe '#publication_subscription' do
     before do
       stub_request(:get, 'https://evawrites.substack.com/api/v1/subscription')

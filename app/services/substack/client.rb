@@ -75,6 +75,22 @@ module Substack
       request(req)
     end
 
+    # Joins a publication as a free reader: what the inbox's bulk subscribe sends.
+    # Unofficial, so callers confirm with #publication_subscription.
+    def subscribe(publication_id)
+      req = Net::HTTP::Post.new(uri("/api/v1/bulk_signup"))
+      req.body = { publications: [Integer(publication_id)], source: "reader2-inbox" }.to_json
+      request(req)
+    end
+
+    # One page of the owner's notifications, newest first, from just before `before`:
+    # { "activityItems", "users", "more" }. Marking them seen is a separate request.
+    def activity_page(before = nil)
+      path = "/api/v1/activity-feed-web?filter=all"
+      path += "&after=#{CGI.escape(before.utc.iso8601(3))}" if before # "after" as in further down the list
+      request(Net::HTTP::Get.new(uri(path)))
+    end
+
     # The cookie holder's own subscription to one publication (is_subscribed,
     # is_free_subscribed, membership_state, …).
     def publication_subscription(subdomain)

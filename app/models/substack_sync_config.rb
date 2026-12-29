@@ -49,6 +49,12 @@ class SubstackSyncConfig < ApplicationRecord
     quotations_rotated_at.nil? || quotations_rotated_at + quotation_rotation_days.days <= Time.current
   end
 
+  # Switching on starts afresh: the next scan notes who has already subscribed,
+  # and only later subscribers are subscribed back to.
+  def switch_subscribe_back!(on)
+    update!(subscribe_back_enabled: on, subscribe_back_scanned_at: nil, subscribe_back_error: nil)
+  end
+
   # --- As a destination (see SubstackDestination) ------------------------------
 
   def name = NAME

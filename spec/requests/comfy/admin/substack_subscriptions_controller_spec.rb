@@ -7,6 +7,48 @@ RSpec.describe 'Comfy::Admin::SubstackSubscriptionsController', type: :request d
 
   before { reset_cms_config }
 
+  describe 'POST subscribe_back' do
+    include ActiveJob::TestHelper
+
+    let(:config) { SubstackSyncConfig.instance }
+
+    def switch(value)
+      post comfy_subscribe_back_admin_substack_subscriptions_path, params: { on: value }, headers: admin_headers
+    end
+
+    context 'switching on' do
+      before { config.update!(subscribe_back_scanned_at: 1.week.ago, subscribe_back_error: 'refused') }
+
+      it { expect { switch('1') }.to have_enqueued_job(SubstackSubscribeBackJob) }
+
+      it 'starts afresh' do
+        switch('1')
+        expect(config.reload).to have_attributes(subscribe_back_enabled: true, subscribe_back_scanned_at: nil, subscribe_back_error: nil)
+      end
+    end
+
+    context 'switching off' do
+      before { config.update!(subscribe_back_enabled: true) }
+
+      it { expect { switch('0') }.to_not have_enqueued_job(SubstackSubscribeBackJob) }
+      it { expect { switch('0') }.to change { config.reload.subscribe_back_enabled }.to false }
+    end
+  end
+
+  describe 'GET index, subscribing back' do
+    before do
+      SubstackSyncConfig.instance.update!(subscribe_back_scanned_at: 1.hour.ago, subscribe_back_error: 'refused (Cloudflare)')
+      SubstackSubscribeBack.create!(user_id: 5, name: 'Newcomer Nia', handle: 'nia', status: 'subscribed')
+      SubstackSubscribeBack.create!(user_id: 6, name: 'Nameless Ned', status: 'no_publication')
+      get comfy_admin_substack_subscriptions_path, headers: admin_headers
+    end
+
+    it { expect(response.body).to include 'Subscribe back: off' }
+    it { expect(response.body).to include 'refused (Cloudflare)' }
+    it { expect(response.body).to include 'https://substack.com/@nia' }
+    it { expect(response.body).to include 'Nameless Ned' }
+  end
+
   describe 'GET index' do
     let!(:candidate) { create :substack_subscription, :checked, publication_name: 'Quiet Eva', author_handle: 'eva' }
     let!(:follower) { create :substack_subscription, :checked, publication_name: 'Friendly Bob', follows_me: true }

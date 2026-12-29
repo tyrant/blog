@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_19_000001) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_29_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -499,6 +499,21 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_19_000001) do
     t.index ["substack_user_id"], name: "index_substack_replies_on_substack_user_id"
   end
 
+  create_table "substack_subscribe_backs", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "handle"
+    t.string "name"
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.string "error"
+    t.string "publication_name"
+    t.string "publication_subdomain"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_substack_subscribe_backs_on_status"
+    t.index ["user_id"], name: "index_substack_subscribe_backs_on_user_id", unique: true
+  end
+
   create_table "substack_subscriptions", force: :cascade do |t|
     t.bigint "subscription_id", null: false
     t.bigint "publication_id", null: false
@@ -544,6 +559,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_19_000001) do
     t.bigint "section_id"
     t.string "section_name"
     t.string "section_tag", default: "Whimsy", null: false
+    t.boolean "subscribe_back_enabled", default: false, null: false
+    t.datetime "subscribe_back_scanned_at"
+    t.string "subscribe_back_error"
   end
 
   create_table "substack_users", force: :cascade do |t|

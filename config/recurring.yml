@@ -31,6 +31,9 @@ production:
   refresh_substack_favourites:
     class: RefreshSubstackFavouritesJob
     schedule: every day at 7am
+  substack_subscribe_back:
+    class: SubstackSubscribeBackJob
+    schedule: every hour at minute 23
   scan_substack_engagement:
     class: ScanSubstackEngagementJob
     schedule: every saturday at 4am

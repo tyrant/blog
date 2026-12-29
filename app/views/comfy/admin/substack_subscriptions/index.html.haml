@@ -13,6 +13,28 @@
   %p.text-info
     Checking: #{number_with_delimiter(@progress.completed)} of #{number_with_delimiter(@progress.total)} (#{@progress.percent}%) — reload to update.
 
+%section.mb-4
+  .d-flex.align-items-center
+    %h5.mb-0.mr-3 Subscribe back: #{@config.subscribe_back_enabled? ? "on" : "off"}
+    = button_to @config.subscribe_back_enabled? ? "Switch off" : "Switch on", comfy_subscribe_back_admin_substack_subscriptions_path, method: :post, params: { on: @config.subscribe_back_enabled? ? "0" : "1" }, class: "btn btn-outline-secondary btn-sm"
+  %p.text-muted.small.mb-2
+    When on, checks hourly for new subscribers and gives each a free subscription to their own publication.
+    - if @config.subscribe_back_scanned_at
+      Last checked #{time_ago_in_words(@config.subscribe_back_scanned_at)} ago.
+  - if @config.subscribe_back_error
+    %p.text-danger Switched itself off, as Substack refused to subscribe: #{@config.subscribe_back_error}
+  - if @subscribe_backs.any?
+    %details
+      %summary Latest #{@subscribe_backs.size}
+      %table.table.table-sm{ style: "width: auto;" }
+        %tbody
+          - @subscribe_backs.each do |person|
+            %tr
+              %td= person.profile_url ? link_to(person.name.presence || "@#{person.handle}", person.profile_url, target: "_blank") : person.name
+              %td= person.publication_name
+              %td{ title: person.error }= person.status_label
+              %td.small= time_ago_in_words(person.created_at) + " ago"
+
 = form_with url: comfy_admin_substack_subscriptions_path, method: :get, class: "form-inline mb-3" do
   = select_tag :show, options_for_select(SubstackSubscription::FILTERS.invert, @filter), class: "form-control mr-2"
   = text_field_tag :q, params[:q], placeholder: "search publication or author", class: "form-control mr-2", style: "width: 16rem;"
