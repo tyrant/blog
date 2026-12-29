@@ -19,10 +19,12 @@
           %td= link_to tag.name, edit_comfy_admin_tag_path(tag)
           %td= tag.posts_count
           %td
-            - if tag.substack_tag_id.present?
+            - if tag.site_only?
+              %span.text-muted.small{ title: "Steers this site, or where posts go on Substack; never sent there as a tag" } site only
+            - elsif tag.substack_tag_id.present?
               %span.badge.badge-success linked
             - else
-              %span.text-muted.small local
+              %span.text-muted.small{ title: "Created on Substack when a post with this tag syncs" } not there yet
           %td.text-right
             = link_to edit_comfy_admin_tag_path(tag), class: "text-secondary mr-2", title: "Edit" do
               %i.fas.fa-pencil-alt

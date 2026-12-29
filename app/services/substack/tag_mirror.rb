@@ -1,44 +1,34 @@
 # frozen_string_literal: true
 
 module Substack
-  # Mirrors a Comfy post/tag link to Substack: assigning or unassigning the
-  # matching publication tag on the post's Substack draft, in the background so
-  # tagging in the admin never waits for Substack or fails because of it. Does
-  # nothing when the tag isn't on Substack or the post isn't synced.
+  # Mirrors adding or removing a post's tag in Comfy to the post's Substack copy,
+  # in the background so tagging in the admin never waits for Substack or fails
+  # because of it. Does nothing for a site-only tag or a post not on Substack.
   class TagMirror
     def self.assign(join)
-      new(join).assign
+      new(join).mirror("add")
     end
 
     def self.unassign(join)
-      new(join).unassign
+      new(join).mirror("remove")
     end
 
     def initialize(join)
       @join = join
     end
 
-    def assign
-      mirror("add_tag")
-    end
+    def mirror(change)
+      return if @join.tag.nil? || @join.tag.site_only? || !on_substack?
 
-    def unassign
-      mirror("remove_tag")
+      SubstackTagMirrorJob.perform_later(change, @join.comfy_blog_post_id, @join.tag_id)
     end
 
     private
 
-    def mirror(change)
-      tag_id = @join.tag&.substack_tag_id
-      post_id = substack_post_id
-      return if tag_id.blank? || post_id.blank?
-
-      SubstackTagMirrorJob.perform_later(change, post_id, tag_id)
-    end
-
-    def substack_post_id
+    def on_substack?
       @join.post.categorizations.joins(:category)
-        .find_by(comfy_cms_categories: { label: "Substack" })&.data&.dig("id")
+        .where(comfy_cms_categories: { label: SubstackPublication.category_labels })
+        .any? { |categorization| categorization.data["id"].present? }
     end
   end
 end

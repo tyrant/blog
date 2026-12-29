@@ -32,6 +32,32 @@ RSpec.describe Substack::PostSyncer do
     post.update_column(:content_cache, '<p>Body</p>')
     allow(client).to receive(:update_draft)
     allow(client).to receive(:add_tag)
+    allow(client).to receive_messages(publication_tags: [], post_tag_ids: [])
+  end
+
+  describe 'the post’s own tags' do
+    before do
+      allow(client).to receive(:publication_tags).and_return([{ 'id' => 'u-sharks', 'name' => 'sharks' }])
+      allow(client).to receive(:create_draft).and_return('id' => 555, 'is_published' => false, 'slug' => nil)
+      BlogPostTag.without_mirror { post.tags << Tag.create!(name: 'sharks') }
+    end
+
+    it 'go on a new draft' do
+      sync
+      expect(client).to have_received(:add_tag).with(555, 'u-sharks')
+    end
+
+    it 'go on a post already on Substack' do
+      link!(url: 'https://pub.substack.com/publish/post/778', data: { 'id' => 778 })
+      allow(client).to receive(:get_draft).and_return('id' => 778, 'is_published' => false, 'slug' => nil)
+      sync
+      expect(client).to have_received(:add_tag).with(778, 'u-sharks')
+    end
+
+    it 'never fail the sync' do
+      allow(client).to receive(:post_tag_ids).and_raise(Substack::Client::Error, 'boom')
+      expect(sync).to eq 555
+    end
   end
 
   describe 'when the subtitle variables leave a gap' do

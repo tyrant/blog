@@ -48,6 +48,12 @@ module ComfyBlogPostMethods
       SubstackPublication.for_post(self) || SubstackSyncConfig.instance
     end
 
+    # The id of the post's copy there, or nil when it has none.
+    def substack_copy_id
+      categorizations.joins(:category)
+        .find_by(comfy_cms_categories: { label: substack_destination.category_label })&.data&.dig("id").presence
+    end
+
     # We would like the immediate prev/nek posts straddling this post, ordered
     # by published_at:
     #   self.prev: post_preceding_self

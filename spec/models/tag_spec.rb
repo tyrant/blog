@@ -80,4 +80,14 @@ RSpec.describe Tag do
       expect(described_class.upsert_from_substack('advice').substack_tag_id).to eq 'uuid-1'
     end
   end
+
+  describe '#site_only?' do
+    it { expect(described_class.new(name: 'whimsy').site_only?).to be true }
+    it { expect(described_class.new(name: 'sharks').site_only?).to be false }
+
+    it 'covers the tag that picks the Section' do
+      SubstackSyncConfig.instance.update!(section_tag: 'Silliness')
+      expect(described_class.new(name: 'silliness').site_only?).to be true
+    end
+  end
 end

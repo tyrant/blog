@@ -20,6 +20,12 @@ class Tag < ApplicationRecord
   scope :nsfw_first, -> { order(Arel.sql("CASE WHEN name = 'NSFW' THEN 0 ELSE 1 END"), :name) }
   scope :nsfw_banished, ->(banish) { banish ? where.not(name: "NSFW") : all }
 
+  # Never sent to Substack: these steer the site itself, or decide which
+  # publication or Section a post goes to there.
+  def site_only?
+    [*PUBLIC_NAMES, SubstackSyncConfig.instance.section_tag].any? { |special| name.casecmp?(special.to_s) }
+  end
+
   def nsfw?
     name == "NSFW"
   end

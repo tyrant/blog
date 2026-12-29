@@ -321,6 +321,25 @@ RSpec.describe Substack::Client do
       end
     end
 
+    describe 'publication tags' do
+      let(:tags_url) { 'https://pub.substack.com/api/v1/publication/post-tag' }
+
+      it 'lists them' do
+        stub_request(:get, tags_url).to_return(status: 200, body: [{ id: 'u1', name: 'sharks' }].to_json)
+        expect(client.publication_tags).to eq [{ 'id' => 'u1', 'name' => 'sharks' }]
+      end
+
+      it 'creates one by name' do
+        stub_request(:post, tags_url).with(body: { name: 'ligers' }.to_json).to_return(status: 200, body: { id: 'u2', name: 'ligers' }.to_json)
+        expect(client.create_publication_tag('ligers')).to eq('id' => 'u2', 'name' => 'ligers')
+      end
+
+      it 'lists the ids on one post' do
+        stub_request(:get, 'https://pub.substack.com/api/v1/post/42/tag').to_return(status: 200, body: [{ id: 'link', post_tag_id: 'u1' }].to_json)
+        expect(client.post_tag_ids(42)).to eq ['u1']
+      end
+    end
+
     describe '#add_tag' do
       let!(:stub) { stub_request(:post, 'https://pub.substack.com/api/v1/post/42/tag/tag-uuid').to_return(status: 200, body: '{}') }
 

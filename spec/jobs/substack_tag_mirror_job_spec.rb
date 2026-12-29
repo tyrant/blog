@@ -3,24 +3,29 @@
 require 'rails_helper'
 
 RSpec.describe SubstackTagMirrorJob do
-  subject(:mirror) { described_class.perform_now(change, 900, 'tag-uuid') }
+  subject(:mirror) { described_class.perform_now(change, post.id, tag.id) }
 
-  let(:client) { instance_double(Substack::Client, add_tag: {}, remove_tag: {}) }
-  let(:change) { 'add_tag' }
+  let(:post) { create :post }
+  let(:tag) { Tag.create!(name: 'sharks') }
+  let(:tagger) { instance_double(Substack::PostTagger, add: {}, remove: {}) }
+  let(:change) { 'add' }
 
-  before { allow(Substack::Client).to receive(:new).and_return(client) }
+  before do
+    create :categorization, category: create(:category, label: 'Substack', site: post.site), categorized: post, data: { 'id' => 900 }
+    allow(Substack::PostTagger).to receive(:new).with(post: post, substack_post_id: 900).and_return(tagger)
+  end
 
   it 'adds the tag' do
     mirror
-    expect(client).to have_received(:add_tag).with(900, 'tag-uuid')
+    expect(tagger).to have_received(:add).with(tag)
   end
 
   context 'with a removal' do
-    let(:change) { 'remove_tag' }
+    let(:change) { 'remove' }
 
     it 'removes the tag' do
       mirror
-      expect(client).to have_received(:remove_tag).with(900, 'tag-uuid')
+      expect(tagger).to have_received(:remove).with(tag)
     end
   end
 
@@ -30,9 +35,18 @@ RSpec.describe SubstackTagMirrorJob do
     it { expect { mirror }.to raise_error(ArgumentError, /delete_draft/) }
   end
 
+  context 'when the post has no copy on its publication' do
+    before { Comfy::Cms::Categorization.delete_all }
+
+    it 'does nothing' do
+      mirror
+      expect(tagger).to_not have_received(:add)
+    end
+  end
+
   context 'when Substack errors' do
     before do
-      allow(client).to receive(:add_tag).and_raise(Substack::Client::Error, 'boom')
+      allow(tagger).to receive(:add).and_raise(Substack::Client::Error, 'boom')
       allow(Rails.logger).to receive(:warn)
       mirror
     end

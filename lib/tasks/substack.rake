@@ -36,6 +36,27 @@ namespace :substack do
     puts "done — #{result.posts_scanned} posts scanned, #{result.tags_seen} tags, #{result.links_created} links created."
   end
 
+  desc "Add each Substack-linked post's missing Comfy tags there, without touching the post (dry-run unless COMMIT=1)"
+  task sync_post_tags: :environment do
+    commit = ENV["COMMIT"] == "1"
+    clients = Hash.new { |cache, host| cache[host] = Substack::Client.new(publication_host: host) }
+    added = 0
+    Comfy::Blog::Post.includes(:tags).find_each do |post|
+      substack_post_id = post.substack_copy_id or next
+      client = clients[post.substack_destination.publication_host]
+      tagger = Substack::PostTagger.new(post: post, substack_post_id: substack_post_id, client: client)
+      missing = commit ? tagger.add_missing : tagger.missing
+      added += missing.size
+      puts "##{post.id} #{post.slug}: #{missing.map(&:name).join(", ")}" if missing.any?
+      sleep 1
+    rescue Substack::Client::AuthError
+      raise
+    rescue Substack::Client::Error => e
+      puts "##{post.id} #{post.slug}: skipped, #{e.message.first(200)}"
+    end
+    puts "#{commit ? "Added" : "Dry run: would add"} #{added} tags."
+  end
+
   desc "Migrate the Whimsy/NSFW/Shite Advice categories to Tags (additive; categories left intact)"
   task migrate_category_tags: :environment do
     result = CategoryTagMigrator.execute

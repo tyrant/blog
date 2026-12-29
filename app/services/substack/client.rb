@@ -312,6 +312,23 @@ module Substack
       request(req)
     end
 
+    # The publication's tags: [{ "id", "name", "slug", … }].
+    def publication_tags
+      request(Net::HTTP::Get.new(pub_uri("/api/v1/publication/post-tag")))
+    end
+
+    # Returns the new tag, in the same shape.
+    def create_publication_tag(name)
+      req = Net::HTTP::Post.new(pub_uri("/api/v1/publication/post-tag"))
+      req.body = JSON.generate(name: name)
+      request(req)
+    end
+
+    # The ids of the publication tags on one post, published or draft.
+    def post_tag_ids(post_id)
+      request(Net::HTTP::Get.new(pub_uri("/api/v1/post/#{post_id}/tag"))).map { |link| link["post_tag_id"] }
+    end
+
     # Assigns an existing publication tag (by uuid) to a post/draft. The tag id
     # is a path segment; the body is empty.
     def add_tag(post_id, tag_id)

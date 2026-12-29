@@ -69,6 +69,7 @@ module Substack
           apply_slug(substack_id, post, bylines)
         end
         reconcile_url!(categorization, remote)
+        add_missing_tags(substack_id, post)
         substack_id
       else
         # No linked Substack post yet — create a fresh draft and record it as a
@@ -83,8 +84,9 @@ module Substack
         # both on create, so they're follow-up updates.
         apply_slug(created.fetch("id"), post, bylines)
         apply_section(created.fetch("id"), post, bylines)
-        apply_default_tags(created.fetch("id"))
         link_categorization!(post, categorization, created)
+        apply_default_tags(created.fetch("id"))
+        add_missing_tags(created.fetch("id"), post)
         created.fetch("id")
       end
     end
@@ -182,6 +184,13 @@ module Substack
       rescue Substack::Client::Error => e
         Rails.logger.warn("[SubstackSync] could not add tag #{tag["name"].inspect}: #{e.message}")
       end
+    end
+
+    # The post's own tags. Best-effort, like the default ones.
+    def add_missing_tags(substack_id, post)
+      PostTagger.new(post: post, substack_post_id: substack_id, destination: @config, client: @client).add_missing
+    rescue Substack::Client::Error => e
+      Rails.logger.warn("[SubstackSync] could not add the post's tags to #{substack_id}: #{e.message}")
     end
 
     def substack_category(site)
