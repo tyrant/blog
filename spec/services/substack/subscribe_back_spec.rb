@@ -104,7 +104,7 @@ RSpec.describe Substack::SubscribeBack do
 
     before do
       allow(client).to receive(:activity_page).with(nil).and_return(page([item('note_like', [2], at: first_at)], more: true))
-      allow(client).to receive(:activity_page).with(first_at - 0.001).and_return(page([item('free_subscription', [11], at: 3.hours.ago)], more: true))
+      allow(client).to receive(:activity_page).with(first_at - 0.001).and_return(page([item('free_subscription', [11], at: 27.hours.ago)], more: true))
     end
 
     it 'reads on until it reaches the last scan, then stops' do
@@ -113,6 +113,18 @@ RSpec.describe Substack::SubscribeBack do
     end
 
     it 'finds subscribers on the later page' do
+      run
+      expect(eva.status).to eq 'subscribed'
+    end
+  end
+
+  context 'when someone joins an item stamped hours before the last scan' do
+    before do
+      allow(client).to receive(:activity_page).with(nil).and_return(page([item('note_like', [2], at: 3.hours.ago)], more: true))
+      allow(client).to receive(:activity_page).with(kind_of(Time)).and_return(page([item('free_subscription', [11], at: 24.hours.ago)]))
+    end
+
+    it 'still finds them' do
       run
       expect(eva.status).to eq 'subscribed'
     end

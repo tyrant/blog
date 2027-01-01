@@ -11,7 +11,8 @@ module Substack
   class SubscribeBack
     TYPES = %w[free_subscription recommended_free_subscription paid_subscription].freeze
     FIRST_LOOK = 2.days
-    OVERLAP = 1.hour # re-read a little, in case items reach the feed late
+    # Substack keeps one item per day, adding people without moving its timestamp.
+    LOOK_BACK = 25.hours
     MAX_PAGES = 60
     MAX_PER_RUN = 20
     PAGE_PAUSE = 2   # seconds
@@ -43,7 +44,7 @@ module Substack
       last_scan = @config.subscribe_back_scanned_at
       status = last_scan ? "pending" : "existing"
 
-      new_subscribers(since: last_scan ? last_scan - OVERLAP : FIRST_LOOK.ago).each do |user|
+      new_subscribers(since: last_scan ? last_scan - LOOK_BACK : FIRST_LOOK.ago).each do |user|
         SubstackSubscribeBack.create_with(handle: user["handle"], name: user["name"], status: status)
                              .find_or_create_by!(user_id: user["id"])
       end
